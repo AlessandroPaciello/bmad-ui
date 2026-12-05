@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom'
-import { useReady } from '../state'
+import { useReady, type IssuesState } from '../state'
 import { epicProgress } from '../lib/model'
 import { DocLink, Empty, PageHeader, Progress, StatusBadge, TicketLine, useBase } from '../components/ui'
 
 export function Overview() {
-  const { project } = useReady()
+  const { project, issues } = useReady()
   const base = useBase()
   const epics = project.initiatives.flatMap((i) => i.epics)
   const tickets = epics.flatMap((e) => e.tickets)
@@ -21,6 +21,7 @@ export function Overview() {
   return (
     <>
       <PageHeader title={project.projectName ?? 'Progetto'} subtitle={`Cartella di output: ${project.outputFolder}`} />
+      <IssuesLine issues={issues} />
 
       {project.warnings.length > 0 && (
         <details className="callout warning">
@@ -96,4 +97,37 @@ function Stat({ label, value, sub }: { label: string; value: string | number; su
       {sub && <div className="muted small">{sub}</div>}
     </div>
   )
+}
+
+/** Riga di stato delle issue GitHub: conteggi, oppure perché non sono state lette. */
+function IssuesLine({ issues }: { issues: IssuesState }) {
+  switch (issues.kind) {
+    case 'idle':
+      return null
+    case 'off':
+      return <p className="muted small issues-line">Issue GitHub non lette: lo store dei ticket è «{issues.store}».</p>
+    case 'no-token':
+      return (
+        <p className="muted small issues-line">
+          Lo store dei ticket è GitHub: per confrontare le issue con i file serve un <Link to="/">token</Link> con permesso Issues: read-only.
+        </p>
+      )
+    case 'loading':
+      return <p className="muted small issues-line">Lettura delle issue GitHub…</p>
+    case 'error':
+      return <div className="callout warning small issues-line">{issues.message}</div>
+    case 'ready': {
+      const r = issues.report
+      return (
+        <p className="small issues-line">
+          <a href={`https://github.com/${issues.repo}/issues`} target="_blank" rel="noreferrer">{r.issues.length} issue</a>
+          {' · '}<span className={r.driftCount ? 'tone-warning' : 'muted'}>{r.driftCount} differenze con i file</span>
+          {r.unadopted.length > 0 && <> · <span className="tone-warning">{r.unadopted.length} non adottate</span></>}
+          {r.missing.length > 0 && <> · <span className="tone-error">{r.missing.length} tracker_id senza issue</span></>}
+          {' · '}<span className="muted">{r.unpublished} ticket non pubblicati · letto alle {issues.fetchedAt.toLocaleTimeString()}</span>
+          {issues.truncated && <> · <span className="tone-warning">elenco troncato</span></>}
+        </p>
+      )
+    }
+  }
 }
