@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useReady } from '../state'
-import type { Dep } from '../lib/model'
+import { blockInfo, waitingOn } from '../lib/blocking'
 import { DocView } from '../components/DocViewer'
 import { Empty, StatusBadge, fileHref, ticketHref, useBase } from '../components/ui'
+import { WaitingList } from '../components/WaitingList'
 import { TicketHeader } from './ticket/TicketHeader'
 import { VerifyCard, WorkCard } from './ticket/WorkCards'
 import { StatusCard } from './ticket/StatusCard'
@@ -22,19 +23,17 @@ export function TicketView() {
   const current = tab ?? (t.doc ? 'story' : 'plan')
   const dependents = [...project.tickets.values()].filter((x) => x.deps.some((d) => d.kind === 'ticket' && d.key === t.key))
   const epics = init?.epics ?? []
-  const depLine = (d: Dep) => {
-    if (d.kind === 'ticket') {
-      const x = project.tickets.get(d.key)
-      if (!x) return <span className="muted">{String(d.ref)} (non trovato)</span>
-      const other = x.epicSlug !== t.epicSlug ? `${epics.find((e) => e.slug === x.epicSlug)?.title ?? x.epicSlug} · ` : ''
-      return <><Link to={ticketHref(base, x)}>{other}#{x.id} {x.title}</Link> <StatusBadge status={x.status} /></>
+  const block = blockInfo(t, project)
+  const deps = waitingOn(t, project)
+  const depLabel = (dep: (typeof deps)[number]['dep']) => {
+    if (dep.kind === 'ticket') {
+      const x = project.tickets.get(dep.key)
+      return x ? `#${x.id}` : dep.key
     }
-    if (d.kind === 'epic') {
-      const e = epics.find((x) => x.slug === d.slug)
-      return <>Epic {e?.doc ? <Link to={fileHref(base, e.doc.path)}>{e.title}</Link> : (e?.title ?? d.slug)} {e && <StatusBadge status={e.status} />}</>
-    }
-    return <span className="muted">{String(d.ref)} (non trovato)</span>
+    if (dep.kind === 'epic') return epics.find((e) => e.slug === dep.slug)?.title ?? dep.slug
+    return String(dep.ref)
   }
+  const waitingTitle = block.waiting.map((w) => depLabel(w.dep)).join(', ')
   const match = issues.kind === 'ready' ? issues.report.tickets.get(t.key) : undefined
   const issuesRepo = issues.kind === 'ready' ? issues.repo : (/github\.com\/([^/]+\/[^/]+)\/issues\//.exec(t.remote ?? '')?.[1] ?? project.tracker.repo ?? `${repo.owner}/${repo.repo}`)
   const idx = epic.tickets.indexOf(t)
@@ -50,7 +49,7 @@ export function TicketView() {
         {prev && <Link to={ticketHref(base, prev)}>← #{prev.id}</Link>}
         {next && <Link to={ticketHref(base, next)}>#{next.id} →</Link>}
       </nav>
-      <TicketHeader t={t} epic={epic} match={match} repo={project.tracker.store === 'github' || t.remote ? issuesRepo : undefined} base={base} />
+      <TicketHeader t={t} epic={epic} match={match} repo={project.tracker.store === 'github' || t.remote ? issuesRepo : undefined} base={base} derivedBlocked={block.derived} waitingTitle={waitingTitle} />
 
       <div className="ticket-grid">
         <div className="ticket-col">
@@ -61,7 +60,15 @@ export function TicketView() {
           <StatusCard t={t} match={match} repo={issuesRepo} />
           <section className="card" aria-labelledby="deps-h">
             <h2 id="deps-h" className="card-title">Dipende da</h2>
-            {t.deps.length ? t.deps.map((d) => <div key={String(d.ref)}>{depLine(d)}</div>) : <p className="muted small">Nessuna dipendenza.</p>}
+            {block.blocked && (
+              <div className={`callout small ${block.derived ? 'warning' : ''}`} role="note">
+                <strong>{block.derived ? 'In attesa di dipendenze aperte' : 'Bloccato'}</strong>
+                {block.waiting.length > 0
+                  ? <> — il ticket non può partire finché non sono soddisfatte.</>
+                  : <> — blocco manuale, nessuna dipendenza aperta.</>}
+              </div>
+            )}
+            {deps.length ? <WaitingList waiting={deps} project={project} base={base} /> : <p className="muted small">Nessuna dipendenza.</p>}
             <h3>Sblocca</h3>
             {dependents.length ? dependents.map((d) => (
               <div key={d.key}><Link to={ticketHref(base, d)}>{d.epicSlug !== t.epicSlug ? `${epics.find((e) => e.slug === d.epicSlug)?.title ?? d.epicSlug} · ` : ''}#{d.id} {d.title}</Link> <StatusBadge status={d.status} /></div>
