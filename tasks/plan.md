@@ -1,38 +1,38 @@
-# Implementation Plan: ticket-detail
+# Implementation Plan: derived-blocking
 
-Source spec: [spec/SPEC-ticket-detail.md](../spec/SPEC-ticket-detail.md) · Moduli precedenti: [done/](./done/)
+Source spec: [spec/SPEC-derived-blocking.md](../spec/SPEC-derived-blocking.md) · Moduli precedenti: [done/](./done/)
 
 ## Overview
 
-Solo presentazione: i dati ci sono già. Prima la funzione pura per lo stato da tutte le fonti, poi la pagina del ticket divisa in card (una per file in `src/views/ticket/`), infine la verifica visiva con dati veri e nel browser.
+Prima la regola pura (prerequisiti `after` e gate degli epic, blocco derivato) con i test; poi il Kanban, la pagina del ticket e infine l'estrazione del layout del grafo con la vista "Tutti gli epic". Verifica su page-builder (#32, #38) e su una fixture con dipendenza cross-epic.
 
 ## Architecture Decisions
 
-- `statusSources(ticket, match?)` in `src/lib/issues.ts`: fonti in ordine plan → story → mirror → GitHub, con quella effettiva marcata (la prima tra le locali presenti, come `rawStatus`).
-- `TicketView.tsx` resta il contenitore (dati, navigazione, documenti); le card vanno in `src/views/ticket/`.
-- Testi dai file sempre con `Markdown`.
+- `src/lib/blocking.ts` con `afterMet`, `gateMet`, `waitingOn`, `blockInfo`: nessun cambio al modello.
+- Kanban: la colonna Bloccati unisce espliciti e derivati; i derivati non restano in Backlog/Pronto; Fatto limitato a 8 con pulsante.
+- Pagina ticket: stato di ogni dipendenza e avviso di blocco; badge `in attesa` in testata solo per il derivato.
+- `src/lib/graph.ts`: layout puro su un insieme di ticket, con modalità "Tutti gli epic"; `Graph.tsx` resta la vista.
 
 ## Task List
 
-- [x] Task 1: `statusSources` con test
-- [x] Task 2: Testata (D1), Criteri (D2), Verifica (D3)
-- [x] Task 3: Stato e differenze (D4), Conflitti (D5)
-- [x] Task 4: Requisiti coperti (D6) e layout a due colonne (D7)
+- [ ] Task 1: `blocking` con test
+- [ ] Task 2: Kanban (colonna Bloccati, attesa, Fatto a 8)
+- [ ] Task 3: pagina del ticket (dipendenze, avviso, badge)
+- [ ] Task 4: grafo estratto, tutti gli epic, nodi chiusi attenuati, test
 
 ### Checkpoint (fine modulo)
 
-- [x] Success Criteria della spec (parte con token: render statico con le issue lette da `gh`)
-- [x] Browser reale senza token: pagina del ticket senza errori, documenti come prima; 1180 e 380 px
-- [x] Review
-
-Verifica visiva con dati veri: pagine statiche dei ticket 27, 41 e uno di Fondamenta, rese con il componente vero dai file del clone e dalle issue lette con il login di `gh`, controllate a 1180 e 380 px. Correzioni emerse: nessuno sconfinamento orizzontale a 380 px (`min-width: 0` sulle colonne, etichetta `Mirror` al posto di `Mirror (tracker_status)`); fonte dei criteri esplicita nel parser (`acceptanceFrom`) invece che dedotta dal testo; `requirementFor` condiviso con `parentCovers`. Nota: il ticket 41 ha solo mirror e GitHub perché la story non ha `status` e non c'è un plan, non quattro fonti come ipotizzato nella prima stesura della spec.
+- [ ] Success Criteria della spec (page-builder: 2 bloccati, #32 e #38, Fatto compressa)
+- [ ]Browser reale senza token: nessun errore, dipendenze e documenti come prima; 1180 e 380 px
+- [ ] Review
 
 ## Risks and Mitigations
 
 | Rischio | Impatto | Mitigazione |
 |---|---|---|
-| Pagina più lunga e affollata | Medio | Card compatte, scenari comprimibili, documenti invariati sotto |
-| Markdown dei criteri con sintassi inattesa | Basso | Stesso componente `Markdown` dei documenti |
+| Regola diversa da BMAD | Medio | Test a tabella sulle soglie (review, done, dropped, gate) |
+| Grafo unico troppo largo | Basso | Scorrimento orizzontale già presente, nodi attenuati |
+| Colonna Fatto compressa nasconde ticket | Basso | Conteggio totale e pulsante "Mostra tutti" |
 
 ## Open Questions
 
