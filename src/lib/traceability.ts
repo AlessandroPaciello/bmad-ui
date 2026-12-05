@@ -1,5 +1,5 @@
 import { strList } from './frontmatter'
-import { dirname } from './paths'
+import { resolveDocRef } from './refs'
 import type { Epic, Initiative, Project, Requirement } from './model'
 import type { Ticket } from './tickets'
 
@@ -106,31 +106,13 @@ export function parseCapabilities(md: string, path: string): Capability[] {
   return out.sort((a, b) => capNumber(a.id) - capNumber(b.id) || a.order - b.order)
 }
 
-function joinPath(dir: string, rel: string): string {
-  const parts = `${dir}/${rel}`.split('/')
-  const out: string[] = []
-  for (const part of parts) {
-    if (!part || part === '.') continue
-    if (part === '..') out.pop()
-    else out.push(part)
-  }
-  return out.join('/')
-}
-
-function resolveSource(init: Initiative, source: string, project: Project): string | undefined {
-  const s = source.trim()
-  if (!s) return undefined
-  const candidates = [s, s.replace(/^\.\//, ''), joinPath(dirname(init.doc.path), s)]
-  return candidates.find((p) => project.docs.has(p))
-}
-
 /** Solo le SPEC in `sources` dell'initiative: i companion non si leggono. */
 export function initiativeCapabilities(init: Initiative, project: Project): CapabilitySet {
   const capabilities: Capability[] = []
   const sources: string[] = []
   const missing: string[] = []
   for (const source of strList(init.doc.frontmatter.sources)) {
-    const path = resolveSource(init, source, project)
+    const path = resolveDocRef(init.doc.path, source, project.docs)
     if (!path) {
       missing.push(source)
       continue
