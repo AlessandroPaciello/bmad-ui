@@ -6,7 +6,7 @@ import { IssueChip } from '../../components/IssueChip'
 import { Badge, StatusBadge, TYPE_ICON } from '../../components/ui'
 
 /** Titolo, stato, tipo, rischio, requisiti e issue GitHub del ticket. */
-export function TicketHeader({ t, epic, match, repo, base }: { t: Ticket; epic: Epic; match?: IssueMatch; repo?: string; base: string }) {
+export function TicketHeader({ t, epic, match, repo, base, derivedBlocked, waitingTitle }: { t: Ticket; epic: Epic; match?: IssueMatch; repo?: string; base: string; derivedBlocked?: boolean; waitingTitle?: string }) {
   const riskConflict = t.conflicts.find((c) => c.field === 'risk')
   const issueNo = match?.issue.number ?? (t.trackerId && /^\d+$/.test(t.trackerId) ? Number(t.trackerId) : undefined)
   const kinds = match?.drifts.map((d) => DRIFT_INFO[d.kind].label).join(', ')
@@ -22,6 +22,7 @@ export function TicketHeader({ t, epic, match, repo, base }: { t: Ticket; epic: 
           </Badge>
         )}
         {t.hitl && <Badge tone="warning" title="Human in the loop">HITL</Badge>}
+        {derivedBlocked && <Badge tone="warning" title={waitingTitle ? `In attesa di ${waitingTitle}` : 'Dipendenze aperte'}>in attesa</Badge>}
         {t.covers.map((c) => {
           const req = epic.requirements.find((r) => r.id === c)
           return <span key={c} className="chip" title={req?.text}>{c}{req?.refs.length ? ` → ${req.refs.join(',')}` : ''}</span>
