@@ -1,0 +1,139 @@
+// Issue GitHub del progetto (store `github` di BMAD 7): lettura via GraphQL e confronto con i file.
+// Si leggono solo metadati, mai il corpo delle issue. Riferimento: bmad-agent-po/config/github-ticketing.toml.
+
+export interface GhIssue {
+  number: number
+  title: string
+  url: string
+  state: 'OPEN' | 'CLOSED'
+  stateReason?: 'COMPLETED' | 'NOT_PLANNED' | 'DUPLICATE' | 'REOPENED'
+  labels: string[]
+  milestone?: { number: number; title: string }
+  parent?: number
+  blockedBy: number[]
+  assignees: string[]
+  updatedAt: string
+}
+
+export type IssuesErrorCode = 'no-token' | 'unauthorized' | 'forbidden' | 'not-found' | 'rate-limit' | 'other'
+
+export class IssuesError extends Error {
+  constructor(
+    readonly code: IssuesErrorCode,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
+const GRAPHQL = 'https://api.github.com/graphql'
+
+const QUERY = `query($o: String!, $r: String!, $after: String) {
+  repository(owner: $o, name: $r) {
+    issues(first: 100, after: $after, orderBy: { field: CREATED_AT, direction: ASC }) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number title url state stateReason updatedAt
+        labels(first: 50) { nodes { name } }
+        milestone { number title }
+        parent { number }
+        blockedBy(first: 50) { nodes { number } }
+        assignees(first: 10) { nodes { login } }
+      }
+    }
+  }
+}`
+
+interface RawIssue {
+  number: number
+  title: string
+  url: string
+  state: 'OPEN' | 'CLOSED'
+  stateReason: GhIssue['stateReason'] | null
+  updatedAt: string
+  labels: { nodes: { name: string }[] }
+  milestone: { number: number; title: string } | null
+  parent: { number: number } | null
+  blockedBy: { nodes: { number: number }[] }
+  assignees: { nodes: { login: string }[] }
+}
+
+interface RawResponse {
+  data?: { repository?: { issues: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: RawIssue[] } } | null }
+  errors?: { type?: string; message: string }[]
+  message?: string
+}
+
+const MESSAGES: Record<IssuesErrorCode, string> = {
+  'no-token': 'Per leggere le issue serve un token GitHub con permesso Issues: read.',
+  unauthorized: 'Token non valido o scaduto: le issue non sono state lette.',
+  forbidden: 'Il token non può leggere le issue di questo repository: aggiungi il permesso Issues: read.',
+  'not-found': 'Repository delle issue non trovato, o il token non vi ha accesso.',
+  'rate-limit': 'Limite di richieste GitHub raggiunto: riprova più tardi.',
+  other: 'Lettura delle issue non riuscita.',
+}
+
+function fail(code: IssuesErrorCode, detail?: string): never {
+  throw new IssuesError(code, detail ? `${MESSAGES[code]} (${detail})` : MESSAGES[code])
+}
+
+/** Legge tutte le issue (aperte e chiuse), 100 per pagina, fino a `maxPages` pagine. */
+export async function fetchIssues(
+  target: { owner: string; repo: string },
+  token: string | undefined,
+  opts: { fetch?: typeof fetch; maxPages?: number } = {},
+): Promise<{ issues: GhIssue[]; truncated: boolean }> {
+  if (!token) fail('no-token')
+  const doFetch = opts.fetch ?? fetch
+  const maxPages = opts.maxPages ?? 20
+  const issues: GhIssue[] = []
+  let after: string | null = null
+
+  for (let pageNo = 1; ; pageNo++) {
+    const res = await doFetch(GRAPHQL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: QUERY, variables: { o: target.owner, r: target.repo, after } }),
+    })
+    const json = (await res.json().catch(() => ({}))) as RawResponse
+    if (res.status === 401) fail('unauthorized')
+    if ((res.status === 403 || res.status === 429) && (res.headers.get('x-ratelimit-remaining') === '0' || /rate limit/i.test(json.message ?? '')))
+      fail('rate-limit', resetTime(res))
+    if (!res.ok) fail(res.status === 403 ? 'forbidden' : 'other', `HTTP ${res.status}`)
+
+    const err = json.errors?.[0]
+    if (err) {
+      if (err.type === 'RATE_LIMITED') fail('rate-limit')
+      if (err.type === 'FORBIDDEN' || /not accessible/i.test(err.message)) fail('forbidden')
+      if (err.type === 'NOT_FOUND') fail('not-found')
+      fail('other', err.message)
+    }
+    const conn = json.data?.repository?.issues
+    if (!conn) fail('not-found')
+    issues.push(...conn.nodes.map(toIssue))
+    if (!conn.pageInfo.hasNextPage) return { issues, truncated: false }
+    if (pageNo >= maxPages) return { issues, truncated: true }
+    after = conn.pageInfo.endCursor
+  }
+}
+
+function resetTime(res: Response): string | undefined {
+  const reset = res.headers.get('x-ratelimit-reset')
+  return reset ? `reset alle ${new Date(Number(reset) * 1000).toLocaleTimeString()}` : undefined
+}
+
+function toIssue(n: RawIssue): GhIssue {
+  return {
+    number: n.number,
+    title: n.title,
+    url: n.url,
+    state: n.state,
+    ...(n.stateReason ? { stateReason: n.stateReason } : {}),
+    labels: n.labels.nodes.map((l) => l.name),
+    ...(n.milestone ? { milestone: { number: n.milestone.number, title: n.milestone.title } } : {}),
+    ...(n.parent ? { parent: n.parent.number } : {}),
+    blockedBy: n.blockedBy.nodes.map((b) => b.number),
+    assignees: n.assignees.nodes.map((a) => a.login),
+    updatedAt: n.updatedAt,
+  }
+}
