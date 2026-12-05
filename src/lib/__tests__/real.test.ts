@@ -82,5 +82,13 @@ describe.skipIf(!root)('repo reale', () => {
       expect(ticket(DS, 27).conflicts).toContainEqual({ field: 'risk', toml: 'low', file: 'medium' })
       expect(all.filter((c) => / after: /.test(c))).toEqual([])
     })
+
+    it('P6: covers sul requisito dell\'initiative', () => {
+      const f = epic('epic-fondamenta-e-accesso').tickets.find((t) => t.covers.includes('R1'))!
+      expect(f.coversParent).toEqual(['R12'])
+      const ids = new Set(p.initiatives[0].requirements.map((r) => r.id))
+      const orphans = [...p.tickets.values()].flatMap((t) => t.coversParent.filter((c) => !ids.has(c)).map((c) => `${t.key} ${c}`))
+      expect(orphans).toEqual([])
+    })
   })
 })

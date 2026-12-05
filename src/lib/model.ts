@@ -54,6 +54,8 @@ export interface Ticket {
   description?: string
   verify?: string
   covers: string[]
+  /** `covers` risolti sul requisito dell'epic e poi sui suoi riferimenti padre (es. R1 dell'epic → R12 dell'initiative) */
+  coversParent: string[]
   /** Riferimenti grezzi: numero = id locale, stringa = id, nome file, `epic.entry`, `epic-<slug>` o tracker id */
   after: (number | string)[]
   /** `after` risolti a livello di initiative */
@@ -317,6 +319,19 @@ function ticketContent(doc: Doc | undefined, plan: Doc | undefined) {
   }
 }
 
+const SUB_ID_RE = /^(.+)\.[0-9]+$/
+
+/** Risolve i `covers` di una story sui requisiti del suo epic (anche `R1.2` → `R1`) e poi sui loro padri. */
+function parentCovers(covers: string[], requirements: Requirement[]): string[] {
+  const out: string[] = []
+  for (const c of covers) {
+    const id = requirements.some((r) => r.id === c) ? c : (SUB_ID_RE.exec(c)?.[1] ?? c)
+    const req = requirements.find((r) => r.id === id)
+    for (const x of req?.refs.length ? req.refs : [req ? id : c]) if (!out.includes(x)) out.push(x)
+  }
+  return out
+}
+
 function readToml(text: string | undefined, warn: (s: string) => void, path: string): Record<string, unknown> {
   if (!text) return {}
   try {
@@ -426,6 +441,7 @@ function buildTickets(epicSlug: string, epicFolder: string, docs: Map<string, Do
       description: str(e?.description) ?? (doc ? section(doc.body, 'Description') : undefined),
       verify: str(e?.verify),
       covers: strList(e?.covers ?? fm.covers),
+      coversParent: [],
       after: afterList(e?.after ?? fm.after),
       deps: [],
       hitl: Boolean(e?.hitl ?? fm.hitl),
@@ -501,13 +517,15 @@ export function buildProject({ files, texts }: BuildInput): Project {
       const status = str(d?.frontmatter.status) ?? str(e?.status)
       const retro = [...docs.values()].find((x) => dirname(x.path) === efolder && x.kind === 'retrospective')
       const tickets = buildTickets(s, efolder, docs, texts, warn)
+      const requirements = d ? parseRequirements(d.body) : []
+      for (const t of tickets) t.coversParent = parentCovers(t.covers, requirements)
       return {
         slug: s,
         id: num(e?.id),
         title: str(e?.title) ?? d?.title ?? s,
         description: str(e?.description) ?? (d ? section(d.body, 'Description') : undefined),
         covers: strList(e?.covers ?? d?.frontmatter.covers),
-        requirements: d ? parseRequirements(d.body) : [],
+        requirements,
         rawStatus: status,
         status: normalizeStatus(status),
         order,
