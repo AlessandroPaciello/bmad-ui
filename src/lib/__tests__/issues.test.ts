@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest'
+import { fetchIssues, IssuesError } from '../issues'
+
+const TOKEN = 'github_pat_SEGRETO123'
+const target = { owner: 'o', repo: 'r' }
+
+function node(n: number, extra: Record<string, unknown> = {}) {
+  return {
+    number: n,
+    title: `Issue ${n}`,
+    url: `https://github.com/o/r/issues/${n}`,
+    state: 'OPEN',
+    stateReason: null,
+    updatedAt: '2026-12-05T10:00:00Z',
+    labels: { nodes: [{ name: 'story' }] },
+    milestone: null,
+    parent: null,
+    blockedBy: { nodes: [] },
+    assignees: { nodes: [] },
+    ...extra,
+  }
+}
+
+function page(nodes: unknown[], next?: string) {
+  return { data: { repository: { issues: { pageInfo: { hasNextPage: !!next, endCursor: next ?? null }, nodes } } } }
+}
+
+function fake(responses: (Response | (() => Response))[]) {
+  const calls: { url: string; init: RequestInit }[] = []
+  const fn = (async (url: string, init: RequestInit) => {
+    calls.push({ url, init })
+    const r = responses.shift()
+    if (!r) throw new Error('richiesta inattesa')
+    return typeof r === 'function' ? r() : r
+  }) as unknown as typeof fetch
+  return { fn, calls }
+}
+
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } })
+
+describe('G1 — fetchIssues', () => {
+  it('unisce le pagine e mappa i campi', async () => {
+    const { fn, calls } = fake([
+      json(page([node(1), node(2, { state: 'CLOSED', stateReason: 'NOT_PLANNED', milestone: { number: 1, title: 'M' } })], 'C1')),
+      json(page([node(3, { parent: { number: 1 }, blockedBy: { nodes: [{ number: 2 }] }, assignees: { nodes: [{ login: 'octo' }] }, labels: { nodes: [{ name: 'story' }, { name: 'in-progress' }] } })])),
+    ])
+    const res = await fetchIssues(target, TOKEN, { fetch: fn })
+    expect(res.truncated).toBe(false)
+    expect(res.issues.map((i) => i.number)).toEqual([1, 2, 3])
+    expect(res.issues[0]).toEqual({
+      number: 1, title: 'Issue 1', url: 'https://github.com/o/r/issues/1', state: 'OPEN', labels: ['story'],
+      blockedBy: [], assignees: [], updatedAt: '2026-12-05T10:00:00Z',
+    })
+    expect(res.issues[1]).toMatchObject({ state: 'CLOSED', stateReason: 'NOT_PLANNED', milestone: { number: 1, title: 'M' } })
+    expect(res.issues[2]).toMatchObject({ parent: 1, blockedBy: [2], assignees: ['octo'], labels: ['story', 'in-progress'] })
+
+    expect(calls).toHaveLength(2)
+    expect(calls[0].url).toBe('https://api.github.com/graphql')
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe(`Bearer ${TOKEN}`)
+    const body = JSON.parse(String(calls[1].init.body))
+    expect(body.variables).toEqual({ o: 'o', r: 'r', after: 'C1' })
+  })
+
+  it('si ferma al numero massimo di pagine', async () => {
+    const { fn } = fake([json(page([node(1)], 'C1')), json(page([node(2)], 'C2'))])
+    const res = await fetchIssues(target, TOKEN, { fetch: fn, maxPages: 2 })
+    expect(res).toMatchObject({ truncated: true })
+    expect(res.issues).toHaveLength(2)
+  })
+
+  describe('errori', () => {
+    const fail = async (r: Response | undefined, token: string | undefined = TOKEN) => {
+      const { fn, calls } = fake(r ? [r] : [])
+      const e = await fetchIssues(target, token, { fetch: fn }).catch((x) => x)
+      expect(e).toBeInstanceOf(IssuesError)
+      expect(e.message).not.toContain(TOKEN)
+      return { e: e as IssuesError, calls }
+    }
+
+    it('senza token nessuna richiesta', async () => {
+      const { e, calls } = await fail(undefined, '')
+      expect(e.code).toBe('no-token')
+      expect(calls).toHaveLength(0)
+    })
+    it('token non valido', async () => {
+      expect((await fail(json({ message: 'Bad credentials' }, 401))).e.code).toBe('unauthorized')
+    })
+    it('permessi insufficienti', async () => {
+      const { e } = await fail(json({ data: { repository: null }, errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible by personal access token' }] }))
+      expect(e.code).toBe('forbidden')
+      expect(e.message).toContain('Issues')
+    })
+    it('repository non trovato', async () => {
+      expect((await fail(json({ data: { repository: null }, errors: [{ type: 'NOT_FOUND', message: "Could not resolve to a Repository with the name 'o/r'." }] }))).e.code).toBe('not-found')
+    })
+    it('limite di richieste', async () => {
+      expect((await fail(json({ message: 'API rate limit exceeded' }, 403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1800000000' }))).e.code).toBe('rate-limit')
+      expect((await fail(json({ errors: [{ type: 'RATE_LIMITED', message: 'API rate limit exceeded' }] }))).e.code).toBe('rate-limit')
+    })
+  })
+})

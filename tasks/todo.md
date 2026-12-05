@@ -22,9 +22,9 @@ Comandi: `npm test` · `BMAD_REPO=<clone di page-builder> GITHUB_TOKEN=<token> n
 **Descrizione:** Query GraphQL su `repository.issues` (stati tutti, 100 per pagina, cursore, massimo 20 pagine) con i campi di `GhIssue`; errori distinti per token assente, 401, permessi (`FORBIDDEN`/"Resource not accessible"), repository non trovato, limite di richieste.
 
 **Criteri di accettazione:**
-- [ ] Con `fetch` simulato: due pagine unite, campi mappati (`parent`, `blockedBy`, `milestone`, `stateReason`)
-- [ ] Ognuno dei 5 errori produce il suo messaggio; senza token nessuna chiamata a `fetch`
-- [ ] Il token non compare in nessun messaggio di errore
+- [x] Con `fetch` simulato: due pagine unite, campi mappati (`parent`, `blockedBy`, `milestone`, `stateReason`)
+- [x] Ognuno dei 5 errori produce il suo messaggio; senza token nessuna chiamata a `fetch`
+- [x] Il token non compare in nessun messaggio di errore
 
 **Verifica:** `npm test` · smoke live: 41 issue su page-builder in una richiesta
 
@@ -32,7 +32,7 @@ Comandi: `npm test` · `BMAD_REPO=<clone di page-builder> GITHUB_TOKEN=<token> n
 
 ## Checkpoint A
 
-- [ ] Test e build verdi; lettura dal vivo riuscita
+- [x] Test e build verdi; lettura dal vivo riuscita
 
 ## Task 3: Label dal config, `boardState`, `localState` (G2)
 

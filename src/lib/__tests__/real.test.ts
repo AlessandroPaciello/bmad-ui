@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 import { buildProject, isTextForIndex, type FileEntry, type Project } from '../model'
+import { fetchIssues } from '../issues'
 
 const root = process.env.BMAD_REPO
 
@@ -90,5 +91,23 @@ describe.skipIf(!root)('repo reale', () => {
       const orphans = [...p.tickets.values()].flatMap((t) => t.coversParent.filter((c) => !ids.has(c)).map((c) => `${t.key} ${c}`))
       expect(orphans).toEqual([])
     })
+  })
+})
+
+// Lettura dal vivo delle issue: serve GITHUB_TOKEN con Issues: read su page-builder.
+describe.skipIf(!process.env.GITHUB_TOKEN)('issue di page-builder dal vivo', () => {
+  it('G1: tutte le issue in una richiesta, con padre, blocchi e milestone', async () => {
+    let calls = 0
+    const counted = ((url: string, init: RequestInit) => (calls++, fetch(url, init))) as typeof fetch
+    const { issues, truncated } = await fetchIssues({ owner: 'AlessandroPaciello', repo: 'page-builder' }, process.env.GITHUB_TOKEN, { fetch: counted })
+    console.log(`issue lette: ${issues.length}, richieste: ${calls}`)
+    expect(truncated).toBe(false)
+    expect(calls).toBe(1)
+    expect(issues.length).toBeGreaterThanOrEqual(41)
+    const byNo = new Map(issues.map((i) => [i.number, i]))
+    expect(byNo.get(128)).toMatchObject({ state: 'OPEN', parent: 76, milestone: { number: 1 } })
+    expect(byNo.get(128)!.labels).toContain('in-progress')
+    expect(byNo.get(91)!.blockedBy).toHaveLength(3)
+    expect(byNo.get(76)!.labels).toContain('epic')
   })
 })

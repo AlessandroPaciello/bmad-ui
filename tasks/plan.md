@@ -21,11 +21,11 @@ Domande aperte della spec risolte: le issue con label di tipo BMAD senza milesto
 ### Phase 1: Fondamenta
 
 - [x] Task 1: Spostare ticket e dipendenze in `src/lib/tickets.ts` (refactor, nessun cambio di comportamento)
-- [ ] Task 2: `fetchIssues` con GraphQL, paginazione ed errori (G1)
+- [x] Task 2: `fetchIssues` con GraphQL, paginazione ed errori (G1)
 
 ### Checkpoint A
 
-- [ ] Test e build verdi; smoke test live su page-builder legge 41 issue in una richiesta
+- [x] Test e build verdi; smoke test live su page-builder legge 41 issue in una richiesta
 
 ### Phase 2: Logica
 
