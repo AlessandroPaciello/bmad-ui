@@ -50,9 +50,9 @@ Comandi: `npm test` · `BMAD_REPO=<clone di page-builder> GITHUB_TOKEN=<token> n
 **Descrizione:** Abbinamento per `tracker_id` di ticket, epic (issue) e initiative (milestone); liste `missing`, `unadopted` (label di tipo BMAD o milestone di un'initiative), conteggio `unpublished`.
 
 **Criteri di accettazione:**
-- [ ] Ticket, epic e milestone abbinati nella fixture
-- [ ] Issue senza label BMAD e fuori milestone ignorata; con label `story` e senza file → `unadopted`
-- [ ] `tracker_id` senza issue → `missing`
+- [x] Ticket, epic e milestone abbinati nella fixture
+- [x] Issue senza label BMAD e fuori milestone ignorata; con label `story` e senza file → `unadopted`
+- [x] `tracker_id` senza issue → `missing`
 
 **Verifica:** `npm test` · **Dipendenze:** Task 3 · **File:** `src/lib/issues.ts`, test · **Dimensione:** S
 
