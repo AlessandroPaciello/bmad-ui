@@ -138,6 +138,7 @@ describe('P4 — contenuto del ticket', () => {
     })
     const t = p.initiatives[0].epics[0].tickets[0]
     expect(t.acceptance).toEqual(['Given A, when B, then C', 'Given D, when E, then F'])
+    expect(t.acceptanceFrom).toBe('plan')
     expect(t.tasks).toEqual({ done: 2, total: 3 })
     expect(t.verification).toBe('**Commands:**\n- `npm test` -- verde')
   })
@@ -149,6 +150,7 @@ describe('P4 — contenuto del ticket', () => {
     })
     const t = p.initiatives[0].epics[0].tickets[0]
     expect(t.acceptance).toEqual(['**Given** A **When** B', '**And** C'])
+    expect(t.acceptanceFrom).toBe('plan')
     expect(t.tasks).toEqual({ done: 1, total: 2 })
   })
 
@@ -160,7 +162,8 @@ describe('P4 — contenuto del ticket', () => {
     })
     const [a, b] = p.initiatives[0].epics[0].tickets
     expect(a.acceptance).toEqual(['primo', 'secondo'])
-    expect(b).toMatchObject({ acceptance: [], tasks: { done: 0, total: 0 }, verification: undefined })
+    expect(a.acceptanceFrom).toBe('story')
+    expect(b).toMatchObject({ acceptance: [], acceptanceFrom: undefined, tasks: { done: 0, total: 0 }, verification: undefined })
   })
 
   it('scenari WHEN/THEN dei requisiti dell\'epic', () => {
