@@ -18,7 +18,7 @@ export type IssuesState =
   | { kind: 'ready'; report: IssueReport; repo: string; fetchedAt: Date; truncated: boolean }
   | { kind: 'error'; message: string }
 
-export interface Ctx {
+interface Ctx {
   state: LoadState
   issues: IssuesState
   /** Rilegge solo le issue, senza ricaricare i file del progetto */
@@ -32,8 +32,7 @@ export interface Ctx {
   rememberToken: boolean
 }
 
-/** Esportato per i render di prova dei componenti; nell'app si usa `ProjectProvider`. */
-export const ProjectCtx = createContext<Ctx | null>(null)
+const ProjectCtx = createContext<Ctx | null>(null)
 
 const TOKEN_KEY = 'bmad-ui.token'
 

@@ -4,7 +4,8 @@ import { Progress } from '../../components/ui'
 
 /** Descrizione e criteri di accettazione, con l'avanzamento dei task del plan. */
 export function WorkCard({ t }: { t: Ticket }) {
-  const source = t.plan && t.acceptance.length && t.plan.body.includes(t.acceptance[0].slice(0, 30)) ? t.plan : t.doc
+  const source = t.acceptanceFrom === 'plan' ? t.plan : t.acceptanceFrom === 'story' ? t.doc : undefined
+  const path = source?.path ?? t.plan?.path ?? t.doc?.path ?? ''
   return (
     <section className="card" aria-labelledby="work-h">
       <h2 id="work-h" className="card-title">Descrizione</h2>
@@ -14,7 +15,7 @@ export function WorkCard({ t }: { t: Ticket }) {
         {t.acceptance.length > 0 && source && <span className="muted small">{source === t.plan ? 'dal plan' : 'dalla story'}</span>}
       </div>
       {t.acceptance.length ? (
-        <div className="acceptance"><Markdown text={t.acceptance.map((a) => `- ${a}`).join('\n')} path={(source ?? t.plan ?? t.doc)!.path} /></div>
+        <div className="acceptance"><Markdown text={t.acceptance.map((a) => `- ${a}`).join('\n')} path={path} /></div>
       ) : (
         <p className="muted small">Nessun criterio di accettazione nel plan o nella story.</p>
       )}

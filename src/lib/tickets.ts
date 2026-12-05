@@ -44,6 +44,8 @@ export interface Ticket {
   assignee?: string
   /** Criteri di accettazione: `**Acceptance Criteria:**` del plan, altrimenti `## Acceptance Criteria` della story */
   acceptance: string[]
+  /** Documento da cui vengono i criteri */
+  acceptanceFrom?: 'plan' | 'story'
   /** Checkbox di `## Tasks & Acceptance` del plan */
   tasks: { done: number; total: number }
   /** Sezione `## Verification` del plan */
@@ -98,6 +100,7 @@ function ticketContent(doc: Doc | undefined, plan: Doc | undefined) {
   const boxes = tasksText?.match(/^[-*]\s+\[[ xX]\]/gm) ?? []
   return {
     acceptance: listItems(fromPlan ?? fromStory ?? ''),
+    acceptanceFrom: fromPlan !== undefined ? ('plan' as const) : fromStory !== undefined ? ('story' as const) : undefined,
     tasks: { done: boxes.filter((b) => /\[[xX]\]/.test(b)).length, total: boxes.length },
     verification: (plan && section(plan.body, 'Verification')) || undefined,
   }
@@ -105,13 +108,17 @@ function ticketContent(doc: Doc | undefined, plan: Doc | undefined) {
 
 const SUB_ID_RE = /^(.+)\.[0-9]+$/
 
+/** Requisito dell'epic per id, anche con sotto-id (`R1.2` → `R1`). */
+export function requirementFor(requirements: Requirement[], id: string): Requirement | undefined {
+  return requirements.find((r) => r.id === id) ?? requirements.find((r) => r.id === SUB_ID_RE.exec(id)?.[1])
+}
+
 /** Risolve i `covers` di una story sui requisiti del suo epic (anche `R1.2` → `R1`) e poi sui loro padri. */
 export function parentCovers(covers: string[], requirements: Requirement[]): string[] {
   const out: string[] = []
   for (const c of covers) {
-    const id = requirements.some((r) => r.id === c) ? c : (SUB_ID_RE.exec(c)?.[1] ?? c)
-    const req = requirements.find((r) => r.id === id)
-    for (const x of req?.refs.length ? req.refs : [req ? id : c]) if (!out.includes(x)) out.push(x)
+    const req = requirementFor(requirements, c)
+    for (const x of req?.refs.length ? req.refs : [req ? req.id : c]) if (!out.includes(x)) out.push(x)
   }
   return out
 }
