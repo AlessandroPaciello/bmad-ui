@@ -15,15 +15,15 @@ Prima la regola pura (prerequisiti `after` e gate degli epic, blocco derivato) c
 
 ## Task List
 
-- [ ] Task 1: `blocking` con test
-- [ ] Task 2: Kanban (colonna Bloccati, attesa, Fatto a 8)
-- [ ] Task 3: pagina del ticket (dipendenze, avviso, badge)
+- [x] Task 1: `blocking` con test
+- [x] Task 2: Kanban (colonna Bloccati, attesa, Fatto a 8)
+- [x] Task 3: pagina del ticket (dipendenze, avviso, badge)
 - [ ] Task 4: grafo estratto, tutti gli epic, nodi chiusi attenuati, test
 
 ### Checkpoint (fine modulo)
 
 - [ ] Success Criteria della spec (page-builder: 2 bloccati, #32 e #38, Fatto compressa)
-- [ ]Browser reale senza token: nessun errore, dipendenze e documenti come prima; 1180 e 380 px
+- [ ] Browser reale senza token: nessun errore, dipendenze e documenti come prima; 1180 e 380 px
 - [ ] Review
 
 ## Risks and Mitigations
