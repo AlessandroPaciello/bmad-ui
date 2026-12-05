@@ -1,0 +1,483 @@
+import { parse as parseToml } from 'smol-toml'
+import { parse as parseYaml } from 'yaml'
+import { firstHeading, num, parseFrontmatter, section, str, strList, type Frontmatter } from './frontmatter'
+import { normalizeStatus, type StatusGroup } from './status'
+
+export interface FileEntry {
+  path: string
+  sha: string
+  size: number
+}
+
+export type DocKind =
+  | 'initiative' | 'epic' | 'ticket' | 'plan' | 'spec' | 'architecture' | 'ux' | 'memlog'
+  | 'retrospective' | 'review' | 'forge' | 'brainstorming' | 'spike' | 'report' | 'toml' | 'data' | 'other'
+
+export interface Doc {
+  path: string
+  name: string
+  title: string
+  kind: DocKind
+  frontmatter: Frontmatter
+  body: string
+  fmError?: string
+  date?: string
+}
+
+export interface Requirement {
+  id: string
+  /** Riferimenti tra parentesi: FR1 per l'initiative, R12 (parent) per gli epic */
+  refs: string[]
+  text: string
+}
+
+export interface Ticket {
+  key: string
+  id: number
+  epicSlug: string
+  type: string
+  title: string
+  description?: string
+  verify?: string
+  covers: string[]
+  /** numero = id locale (tickets.toml), stringa = tracker id */
+  after: (number | string)[]
+  hitl: boolean
+  risk?: string
+  rawStatus?: string
+  status: StatusGroup
+  order: number
+  doc?: Doc
+  plan?: Doc
+  trackerId?: string
+  remote?: string
+}
+
+export interface Epic {
+  slug: string
+  id?: number
+  title: string
+  description?: string
+  covers: string[]
+  requirements: Requirement[]
+  rawStatus?: string
+  status: StatusGroup
+  order: number
+  doc?: Doc
+  retrospective?: Doc
+  tickets: Ticket[]
+  folder: string
+  remote?: string
+}
+
+export interface Initiative {
+  slug: string
+  title: string
+  folder: string
+  doc: Doc
+  rawStatus?: string
+  status: StatusGroup
+  requirements: Requirement[]
+  epics: Epic[]
+  remote?: string
+}
+
+export interface MemlogEntry {
+  file: string
+  topic?: string
+  updated?: string
+  tag: string
+  text: string
+  index: number
+}
+
+export interface Agent {
+  key: string
+  name?: string
+  title?: string
+  icon?: string
+  description?: string
+  module?: string
+  team?: string
+}
+
+export interface ModuleSkill {
+  module: string
+  skill: string
+  displayName: string
+  menuCode?: string
+  description?: string
+  phase?: string
+  required?: boolean
+}
+
+export interface Project {
+  outputFolder: string
+  projectName?: string
+  files: FileEntry[]
+  docs: Map<string, Doc>
+  initiatives: Initiative[]
+  memlog: MemlogEntry[]
+  agents: Agent[]
+  moduleSkills: ModuleSkill[]
+  installedSkills: string[]
+  warnings: string[]
+}
+
+const TEXT_EXT = /\.(md|markdown|toml|ya?ml|csv|json|txt)$/i
+
+export function isTextForIndex(path: string, outputFolder: string, size: number): boolean {
+  if (size > 400_000) return false
+  if (path.startsWith(outputFolder + '/')) return TEXT_EXT.test(path)
+  if (path === '_bmad/config.toml' || path === '_bmad/config.yaml') return true
+  if (/^_bmad\/custom\/[^/]+\.toml$/.test(path)) return true
+  if (/^_bmad\/([^/]+\/)?module-help\.csv$/.test(path)) return true
+  return false
+}
+
+export function basename(p: string) {
+  return p.slice(p.lastIndexOf('/') + 1)
+}
+export function dirname(p: string) {
+  const i = p.lastIndexOf('/')
+  return i < 0 ? '' : p.slice(0, i)
+}
+function stem(p: string) {
+  return basename(p).replace(/\.[^.]+$/, '')
+}
+
+function detectKind(path: string, fm: Frontmatter): DocKind {
+  const type = str(fm.type)?.toLowerCase()
+  const name = basename(path).toLowerCase()
+  if (name === '.memlog.md') return 'memlog'
+  if (name.endsWith('.toml')) return 'toml'
+  if (!name.endsWith('.md')) return 'data'
+  if (type === 'initiative') return 'initiative'
+  if (type === 'epic') return 'epic'
+  if (name.endsWith('-plan.md') && fm.ticket !== undefined) return 'plan'
+  if (name.includes('retrospective')) return 'retrospective'
+  if (/\/tickets\//.test(path) && fm.id !== undefined && type) return 'ticket'
+  if (type?.startsWith('architecture') || /architecture/i.test(path)) return 'architecture'
+  if (name === 'spec.md' || /\/specs?\b|\/spec-/.test(path)) return 'spec'
+  if (/^(design|experience)\.md$/.test(name) || /\/ux-/.test(path)) return 'ux'
+  if (/review|validation/.test(name)) return 'review'
+  if (/\/forge\//.test(path)) return 'forge'
+  if (/brainstorm/.test(path)) return 'brainstorming'
+  if (/\/spikes?\//.test(path)) return 'spike'
+  if (/report/.test(name)) return 'report'
+  return 'other'
+}
+
+function docDate(path: string, fm: Frontmatter): string | undefined {
+  for (const k of ['updated', 'date', 'created', 'approved_on']) {
+    const v = fm[k]
+    const s = v instanceof Date ? v.toISOString() : str(v)
+    if (s && /^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 16)
+  }
+  const m = /(\d{4}-\d{2}-\d{2})/.exec(path)
+  return m?.[1]
+}
+
+export function makeDoc(path: string, text: string): Doc {
+  const isMd = /\.(md|markdown)$/i.test(path)
+  const { data, body, error } = isMd ? parseFrontmatter(text) : { data: {}, body: text, error: undefined }
+  const title = str(data.title) ?? (isMd ? firstHeading(body) : undefined) ?? (basename(path) === '.memlog.md' ? `Memlog — ${basename(dirname(path))}` : basename(path))
+  return {
+    path,
+    name: basename(path),
+    title,
+    kind: detectKind(path, data),
+    frontmatter: data,
+    body,
+    fmError: error,
+    date: docDate(path, data),
+  }
+}
+
+/** `1. **R1 (FR1):** testo`  oppure  `### R4 (parent R4): Titolo` */
+export function parseRequirements(body: string): Requirement[] {
+  const sec = section(body, 'Requirements') ?? ''
+  const out: Requirement[] = []
+  const re = /^(?:\s*(?:\d+\.|[-*])\s*\*\*|#{2,4}\s*)(R\d+)\s*(?:\(([^)]*)\))?\s*:?\s*(?:\*\*)?\s*:?\s*(.*)$/
+  for (const line of sec.split(/\r?\n/)) {
+    const m = re.exec(line)
+    if (!m) continue
+    const refs = (m[2] ?? '').match(/[A-Z]+\d+/g) ?? []
+    out.push({ id: m[1], refs, text: m[3].replace(/\*\*/g, '').trim() })
+  }
+  return out
+}
+
+function readToml(text: string | undefined, warn: (s: string) => void, path: string): Record<string, unknown> {
+  if (!text) return {}
+  try {
+    return parseToml(text) as Record<string, unknown>
+  } catch (e) {
+    warn(`TOML non valido: ${path} (${e instanceof Error ? e.message : e})`)
+    return {}
+  }
+}
+
+function asTables(v: unknown): Record<string, unknown>[] {
+  return Array.isArray(v) ? (v.filter((x) => x && typeof x === 'object') as Record<string, unknown>[]) : []
+}
+
+export function parseMemlog(doc: Doc): MemlogEntry[] {
+  const out: MemlogEntry[] = []
+  const topic = str(doc.frontmatter.topic)
+  const updated = docDate('', doc.frontmatter)
+  let i = 0
+  for (const line of doc.body.split(/\r?\n/)) {
+    const m = /^\s*-\s*\(([^)]+)\)\s*(.+)$/.exec(line)
+    if (m) out.push({ file: doc.path, topic, updated, tag: m[1].trim().toLowerCase(), text: m[2].trim(), index: i++ })
+    else if (out.length && /^\s{2,}\S/.test(line)) out[out.length - 1].text += ' ' + line.trim()
+  }
+  return out
+}
+
+export function parseCsv(text: string): Record<string, string>[] {
+  const rows: string[][] = []
+  let row: string[] = []
+  let cell = ''
+  let q = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++ }
+      else if (c === '"') q = false
+      else cell += c
+    } else if (c === '"') q = true
+    else if (c === ',') { row.push(cell); cell = '' }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++
+      row.push(cell); cell = ''
+      if (row.some((x) => x !== '')) rows.push(row)
+      row = []
+    } else cell += c
+  }
+  row.push(cell)
+  if (row.some((x) => x !== '')) rows.push(row)
+  const [head, ...rest] = rows
+  if (!head) return []
+  return rest.map((r) => Object.fromEntries(head.map((h, i) => [h.trim(), (r[i] ?? '').trim()])))
+}
+
+function buildTickets(epicSlug: string, epicFolder: string, docs: Map<string, Doc>, texts: Map<string, string>, warn: (s: string) => void): Ticket[] {
+  const ticketsDir = `${epicFolder}/tickets`
+  const tomlPath = `${ticketsDir}/tickets.toml`
+  const toml = readToml(texts.get(tomlPath), warn, tomlPath)
+  const entries = asTables(toml.entry)
+
+  const inDir = [...docs.values()].filter((d) => dirname(d.path) === ticketsDir && d.name.endsWith('.md'))
+  const ticketDocs = new Map<number, Doc>()
+  const planDocs = new Map<number, Doc>()
+  for (const d of inDir) {
+    if (d.kind === 'plan') {
+      const id = num(d.frontmatter.ticket)
+      if (id !== undefined) planDocs.set(id, d)
+    } else {
+      const id = num(d.frontmatter.id)
+      if (id !== undefined) ticketDocs.set(id, d)
+    }
+  }
+
+  const tickets: Ticket[] = []
+  const seen = new Set<number>()
+  const add = (id: number, e: Record<string, unknown> | undefined, order: number) => {
+    seen.add(id)
+    const doc = ticketDocs.get(id)
+    const plan = planDocs.get(id)
+    const fm = doc?.frontmatter ?? {}
+    const rawStatus = str(plan?.frontmatter.status) ?? str(fm.status) ?? str(fm.tracker_status) ?? str(e?.status)
+    const planTitle = str(plan?.frontmatter.title)?.replace(/^[\d.]+\s+/, '')
+    tickets.push({
+      key: `${epicSlug}#${id}`,
+      id,
+      epicSlug,
+      type: str(e?.type) ?? str(fm.type) ?? 'story',
+      title: str(e?.title) ?? str(fm.title) ?? planTitle ?? doc?.title ?? `Ticket ${id}`,
+      description: str(e?.description) ?? (doc ? section(doc.body, 'Description') : undefined),
+      verify: str(e?.verify),
+      covers: strList(e?.covers ?? fm.covers),
+      after: afterList(e?.after ?? fm.after),
+      hitl: Boolean(e?.hitl ?? fm.hitl),
+      risk: str(e?.risk ?? fm.risk),
+      rawStatus,
+      status: normalizeStatus(rawStatus),
+      order,
+      doc,
+      plan,
+      trackerId: str(fm.tracker_id),
+      remote: str(fm.remote),
+    })
+  }
+  entries.forEach((e, i) => {
+    const id = num(e.id)
+    if (id !== undefined) add(id, e, i)
+  })
+  let extra = entries.length
+  for (const id of [...new Set([...ticketDocs.keys(), ...planDocs.keys()])].sort((a, b) => a - b)) {
+    if (!seen.has(id)) add(id, undefined, extra++)
+  }
+  return tickets
+}
+
+export interface BuildInput {
+  files: FileEntry[]
+  texts: Map<string, string>
+}
+
+export function buildProject({ files, texts }: BuildInput): Project {
+  const warnings: string[] = []
+  const warn = (s: string) => warnings.push(s)
+
+  const cfg = readToml(texts.get('_bmad/config.toml'), warn, '_bmad/config.toml')
+  const core = (cfg.core ?? {}) as Record<string, unknown>
+  let outputFolder = (str(core.output_folder) ?? '_bmad-output').replace(/^\{project-root\}\/?/, '').replace(/\/$/, '')
+  if (!outputFolder) outputFolder = '_bmad-output'
+
+  const docs = new Map<string, Doc>()
+  for (const [path, text] of texts) {
+    if (path.startsWith(outputFolder + '/')) docs.set(path, makeDoc(path, text))
+  }
+  for (const d of docs.values()) if (d.fmError) warn(`Frontmatter non valido: ${d.path}`)
+
+  // --- Initiative → epic → ticket
+  const initiatives: Initiative[] = []
+  for (const doc of docs.values()) {
+    if (doc.kind !== 'initiative') continue
+    const folder = dirname(doc.path)
+    const slug = stem(doc.path)
+    const rawStatus = str(doc.frontmatter.status)
+    const ticketsToml = readToml(texts.get(`${folder}/tickets/tickets.toml`), warn, `${folder}/tickets/tickets.toml`)
+    const epicEntries = asTables(ticketsToml.epic)
+
+    const epicDocs = [...docs.values()].filter(
+      (d) => d.kind === 'epic' && (str(d.frontmatter.parent) === slug || d.path.startsWith(folder + '/')),
+    )
+    const bySlug = new Map(epicDocs.map((d) => [stem(d.path), d]))
+    const slugs = [...epicEntries.map((e) => str(e.slug)).filter((s): s is string => !!s)]
+    for (const s of bySlug.keys()) if (!slugs.includes(s)) slugs.push(s)
+
+    const epics: Epic[] = slugs.map((s, order) => {
+      const e = epicEntries.find((x) => str(x.slug) === s)
+      const d = bySlug.get(s)
+      const efolder = d ? dirname(d.path) : `${folder}/tickets/${s}`
+      const status = str(d?.frontmatter.status) ?? str(e?.status)
+      const retro = [...docs.values()].find((x) => dirname(x.path) === efolder && x.kind === 'retrospective')
+      const tickets = buildTickets(s, efolder, docs, texts, warn)
+      return {
+        slug: s,
+        id: num(e?.id),
+        title: str(e?.title) ?? d?.title ?? s,
+        description: str(e?.description) ?? (d ? section(d.body, 'Description') : undefined),
+        covers: strList(e?.covers ?? d?.frontmatter.covers),
+        requirements: d ? parseRequirements(d.body) : [],
+        rawStatus: status,
+        status: normalizeStatus(status),
+        order,
+        doc: d,
+        retrospective: retro,
+        tickets,
+        folder: efolder,
+        remote: str(d?.frontmatter.remote),
+      }
+    })
+
+    initiatives.push({
+      slug,
+      title: doc.title,
+      folder,
+      doc,
+      rawStatus,
+      status: normalizeStatus(rawStatus),
+      requirements: parseRequirements(doc.body),
+      epics,
+      remote: str(doc.frontmatter.remote),
+    })
+  }
+  initiatives.sort((a, b) => a.slug.localeCompare(b.slug))
+
+  // --- Memlog
+  const memlog = [...docs.values()].filter((d) => d.kind === 'memlog').flatMap(parseMemlog)
+
+  // --- Agenti e moduli
+  const agents: Agent[] = Object.entries((cfg.agents ?? {}) as Record<string, Record<string, unknown>>).map(([key, a]) => ({
+    key,
+    name: str(a.name),
+    title: str(a.title),
+    icon: str(a.icon),
+    description: str(a.description),
+    module: str(a.module),
+    team: str(a.team),
+  }))
+  if (!agents.length && texts.has('_bmad/config.yaml')) {
+    try {
+      const y = parseYaml(texts.get('_bmad/config.yaml')!) as Record<string, unknown>
+      if (y && typeof y === 'object' && !Array.isArray(y)) {
+        const ya = (y.agents ?? {}) as Record<string, Record<string, unknown>>
+        for (const [key, a] of Object.entries(ya)) agents.push({ key, name: str(a?.name), title: str(a?.title), icon: str(a?.icon), description: str(a?.description), module: str(a?.module) })
+      }
+    } catch {
+      warn('config.yaml non valido')
+    }
+  }
+  const moduleSkills: ModuleSkill[] = []
+  const seenSkill = new Set<string>()
+  for (const [path, text] of texts) {
+    if (!/^_bmad\/([^/]+\/)?module-help\.csv$/.test(path)) continue
+    for (const r of parseCsv(text)) {
+      const k = `${r.module}/${r.skill}/${r['menu-code']}`
+      if (!r.skill || seenSkill.has(k)) continue
+      seenSkill.add(k)
+      moduleSkills.push({
+        module: r.module,
+        skill: r.skill,
+        displayName: r['display-name'] || r.skill,
+        menuCode: r['menu-code'] || undefined,
+        description: r.description || undefined,
+        phase: r.phase || undefined,
+        required: r.required === 'true',
+      })
+    }
+  }
+  const installedSkills = [
+    ...new Set(
+      files
+        .map((f) => /^\.(?:agents|claude|opencode)\/skills\/([^/]+)\/SKILL\.md$/.exec(f.path)?.[1])
+        .filter((s): s is string => !!s),
+    ),
+  ].sort()
+
+  if (!files.some((f) => f.path.startsWith(outputFolder + '/'))) warn(`Cartella di output "${outputFolder}" non trovata nel repository.`)
+
+  return {
+    outputFolder,
+    projectName: str(core.project_name),
+    files,
+    docs,
+    initiatives,
+    memlog,
+    agents,
+    moduleSkills,
+    installedSkills,
+    warnings,
+  }
+}
+
+/** Risolve un riferimento `after` (id locale o tracker id) nel ticket corrispondente. */
+export function resolveAfter(ref: number | string, tickets: Ticket[]): Ticket | undefined {
+  if (typeof ref === 'number') return tickets.find((t) => t.id === ref)
+  return tickets.find((t) => t.trackerId === ref) ?? tickets.find((t) => String(t.id) === ref)
+}
+
+function afterList(v: unknown): (number | string)[] {
+  if (!Array.isArray(v)) return []
+  return v.filter((x) => typeof x === 'number' || typeof x === 'string') as (number | string)[]
+}
+
+export function epicProgress(e: Epic) {
+  const total = e.tickets.length
+  const done = e.tickets.filter((t) => t.status === 'done').length
+  return { total, done, pct: total ? Math.round((done / total) * 100) : e.status === 'done' ? 100 : 0 }
+}

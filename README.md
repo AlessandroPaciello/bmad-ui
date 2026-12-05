@@ -1,0 +1,55 @@
+# BMAD UI
+
+Workspace web **in sola lettura** per esplorare un progetto [BMAD](https://github.com/bmad-code-org/BMAD-METHOD) direttamente da GitHub: initiative, epic, story, tracciabilità dei requisiti, dipendenze, decisioni e agenti. È un'app statica: non c'è un server, il browser legge il repository tramite le API di GitHub.
+
+## Viste
+
+| Vista | Cosa mostra | Da dove legge |
+|---|---|---|
+| **Panoramica** | Avanzamento per epic, ticket in corso e prossimi, documenti recenti | tutto |
+| **Struttura** | Albero initiative → epic → story nell'ordine di build, con fonti e companion | `initiative-*.md`, `tickets/tickets.toml`, `epic-*.md` |
+| **Kanban** | Ticket per stato, filtrabili per epic e tipo | `status` del plan, poi `status`/`tracker_status` della story |
+| **Tracciabilità** | Matrice requisiti × epic (`covers`) e requisiti dell'epic × story, con i buchi di copertura | sezione `## Requirements`, `covers` |
+| **Dipendenze** | Ordine degli epic e grafo `after` delle story | `after` (id locale o tracker id) |
+| **Decisioni** | Voci dei `.memlog.md` filtrabili per tag, documenti per data | `.memlog.md`, `date`/`updated`/`created` |
+| **Agenti & skill** | Agenti, workflow dei moduli, skill installate | `_bmad/config.toml`, `module-help.csv`, `.claude/skills` |
+| **Documenti** | Browser dei file con markdown, frontmatter navigabile, anteprima dei mockup HTML | `_bmad-output/**` |
+
+Ricerca globale con `/` o `Ctrl+K`.
+
+## Uso
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+```
+
+Inserisci `owner/repo`, `owner/repo@branch` oppure un URL GitHub (`https://github.com/owner/repo/tree/develop/...`). Gli URL dell'app sono condivisibili: `#/owner/repo/branch/board`.
+
+- **Repo pubblici**: nessun token. Vengono fatte 2–3 chiamate API per caricamento (limite anonimo: 60/ora); i file arrivano da `raw.githubusercontent.com`.
+- **Repo privati** o uso intensivo: un token *fine-grained* con **Contents: read-only** sul solo repository. Resta nel browser (sessione o, se scegli, `localStorage`) e viene inviato solo a `api.github.com`; i file si leggono via GraphQL a lotti da 60.
+- I file sono messi in cache in IndexedDB per SHA del blob: dopo il primo caricamento si scaricano solo i file cambiati.
+
+I mockup HTML sono mostrati in un `iframe` con `sandbox="allow-scripts"` senza `allow-same-origin`, quindi i loro script non possono leggere il token né lo storage dell'app. Il markdown è reso senza HTML grezzo.
+
+## Come interpreta la struttura BMAD
+
+- **Cartella di output**: `[core].output_folder` di `_bmad/config.toml`, altrimenti `_bmad-output`.
+- **Initiative**: qualsiasi `.md` con `type: initiative`; i requisiti sono le righe `**R1 (FR1):** …` della sezione `## Requirements`.
+- **Epic**: `[[epic]]` di `<initiative>/tickets/tickets.toml` (ordine = ordine di build) uniti ai file con `type: epic`; i requisiti dell'epic accettano sia `**R1 (parent R12):**` sia `### R1 (parent R12): Titolo`.
+- **Ticket**: `[[entry]]` di `<epic>/tickets/tickets.toml`, uniti per id al file della story (`id:`) e al plan (`*-plan.md` con `ticket:`). Lo stato viene dal plan, poi dalla story.
+- Il frontmatter YAML è letto in modo tollerante: valori non quotati con `: ` (es. `title: Epic: X`) sono accettati come BMAD li scrive.
+
+## Sviluppo
+
+```bash
+npm test                          # test del parser con fixture
+BMAD_REPO=/path/al/repo npm test  # smoke test su un checkout locale reale
+npm run build                     # typecheck + build in dist/
+```
+
+Struttura: `src/lib` (parser e client GitHub, senza React), `src/views` (una vista per pagina), `src/components`.
+
+## Deploy
+
+Il workflow `.github/workflows/deploy.yml` esegue test e build a ogni push su `main` e pubblica `dist/` su GitHub Pages. Va attivato una volta in **Settings → Pages → Source: GitHub Actions**.
