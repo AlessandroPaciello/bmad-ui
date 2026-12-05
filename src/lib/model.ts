@@ -65,6 +65,7 @@ export interface Ticket {
   plan?: Doc
   trackerId?: string
   remote?: string
+  assignee?: string
 }
 
 export interface Epic {
@@ -84,6 +85,7 @@ export interface Epic {
   gatedBy: Dep[]
   tickets: Ticket[]
   folder: string
+  trackerId?: string
   remote?: string
 }
 
@@ -96,7 +98,15 @@ export interface Initiative {
   status: StatusGroup
   requirements: Requirement[]
   epics: Epic[]
+  /** Su GitHub l'initiative è una milestone: tracker_id è il suo numero, remote il suo URL */
+  trackerId?: string
   remote?: string
+}
+
+/** Store dei ticket da `_bmad/custom/ticketing-store-config.toml`; `repo` assente = il repo caricato. */
+export interface TrackerConfig {
+  store: string
+  repo?: string
 }
 
 export interface MemlogEntry {
@@ -136,6 +146,7 @@ export interface Project {
   initiatives: Initiative[]
   /** Tutti i ticket per chiave `<epic>#<id>` */
   tickets: Map<string, Ticket>
+  tracker: TrackerConfig
   memlog: MemlogEntry[]
   agents: Agent[]
   moduleSkills: ModuleSkill[]
@@ -335,6 +346,7 @@ function buildTickets(epicSlug: string, epicFolder: string, docs: Map<string, Do
       plan,
       trackerId: str(fm.tracker_id),
       remote: str(fm.remote),
+      assignee: str(fm.assignee) || undefined,
     })
   }
   entries.forEach((e, i) => {
@@ -408,7 +420,8 @@ export function buildProject({ files, texts }: BuildInput): Project {
         gatedBy: [],
         tickets,
         folder: efolder,
-        remote: str(d?.frontmatter.remote),
+        trackerId: str(d?.frontmatter.tracker_id) || undefined,
+        remote: str(d?.frontmatter.remote) || undefined,
       }
     })
 
@@ -422,7 +435,8 @@ export function buildProject({ files, texts }: BuildInput): Project {
       status: normalizeStatus(rawStatus),
       requirements: parseRequirements(doc.body),
       epics,
-      remote: str(doc.frontmatter.remote),
+      trackerId: str(doc.frontmatter.tracker_id) || undefined,
+      remote: str(doc.frontmatter.remote) || undefined,
     })
   }
   initiatives.sort((a, b) => a.slug.localeCompare(b.slug))
@@ -486,6 +500,7 @@ export function buildProject({ files, texts }: BuildInput): Project {
     files,
     docs,
     initiatives,
+    tracker: readTracker(texts.get('_bmad/custom/ticketing-store-config.toml'), warn),
     tickets: new Map(initiatives.flatMap((i) => i.epics.flatMap((e) => e.tickets.map((t) => [t.key, t] as const)))),
     memlog,
     agents,
@@ -493,6 +508,12 @@ export function buildProject({ files, texts }: BuildInput): Project {
     installedSkills,
     warnings,
   }
+}
+
+function readTracker(text: string | undefined, warn: (s: string) => void): TrackerConfig {
+  const t = (readToml(text, warn, '_bmad/custom/ticketing-store-config.toml').tickets ?? {}) as Record<string, unknown>
+  const repo = str(t.repo)?.trim()
+  return { store: str(t.store)?.trim() || 'repo', ...(repo ? { repo } : {}) }
 }
 
 const CROSS_RE = /^([0-9A-Za-z]+)\.([0-9A-Za-z]+)$/
@@ -504,8 +525,11 @@ const EPIC_RE = /^epic-[^/]+$/
  * Un numero tra virgolette non è mai l'id di un ticket vicino.
  */
 function resolveDeps(epics: Epic[], warn: (s: string) => void) {
-  const tracker = new Map<string, string>()
-  for (const e of epics) for (const t of e.tickets) if (t.trackerId) tracker.set(t.trackerId.toLowerCase(), t.key)
+  const tracker = new Map<string, { kind: 'ticket'; key: string } | { kind: 'epic'; slug: string }>()
+  for (const e of epics) {
+    if (e.trackerId) tracker.set(e.trackerId.toLowerCase(), { kind: 'epic', slug: e.slug })
+    for (const t of e.tickets) if (t.trackerId) tracker.set(t.trackerId.toLowerCase(), { kind: 'ticket', key: t.key })
+  }
 
   const resolve = (ref: number | string, mates: Ticket[] | undefined, where: string): Dep => {
     const text = String(ref)
@@ -525,8 +549,8 @@ function resolveDeps(epics: Epic[], warn: (s: string) => void) {
       if (hit) return { ref, kind: 'ticket', key: hit.key }
     }
     if (EPIC_RE.test(text) && epics.some((e) => e.slug === text)) return { ref, kind: 'epic', slug: text }
-    const key = tracker.get(text.toLowerCase())
-    if (key) return { ref, kind: 'ticket', key }
+    const hit = tracker.get(text.toLowerCase())
+    if (hit) return { ref, ...hit }
     warn(`Dipendenza non risolta: ${where} → after ${JSON.stringify(ref)}`)
     return { ref, kind: 'unresolved' }
   }
