@@ -49,5 +49,11 @@ describe.skipIf(!root)('repo reale', () => {
     it('P1: stato del tracker separato', () => {
       expect(ticket(DS, 41)).toMatchObject({ trackerStatus: 'backlog', trackerId: '128' })
     })
+
+    it('P2: tutte le dipendenze risolte, #38 dipende da 13 ticket', () => {
+      expect(p.warnings.filter((w) => w.startsWith('Dipendenza non risolta'))).toEqual([])
+      expect(ticket(DS, 38).deps.filter((d) => d.kind === 'ticket')).toHaveLength(13)
+      for (const t of p.tickets.values()) for (const d of t.deps) if (d.kind === 'ticket') expect(p.tickets.has(d.key)).toBe(true)
+    })
   })
 })
