@@ -216,3 +216,20 @@ describe('P5 — conflitti tickets.toml ↔ story', () => {
     expect(ticket2(`title: Due`).conflicts).toEqual([])
   })
 })
+
+describe('P6 — covers risolti sul requisito padre', () => {
+  it('requisito dell\'epic → padre, anche R1.2; senza requisito resta l\'id', () => {
+    const p = build({
+      ...base,
+      [`${EA}/epic-a.md`]: `---\ntype: epic\ntitle: A\nparent: initiative-x\n---\n\n## Requirements\n\n1. **R1 (parent R12):** uno\n2. **R2:** senza padre\n3. **R3 (parent R4, R5):** due padri\n`,
+      [`${EA}/tickets/tickets.toml`]: [
+        `[[entry]]\nid = 1\ntitle = "A"\ncovers = ["R1"]`,
+        `[[entry]]\nid = 2\ntitle = "B"\ncovers = ["R1.2", "R1"]`,
+        `[[entry]]\nid = 3\ntitle = "C"\ncovers = ["R2", "R9"]`,
+        `[[entry]]\nid = 4\ntitle = "D"\ncovers = ["R3"]`,
+      ].join('\n\n'),
+    })
+    const cp = p.initiatives[0].epics[0].tickets.map((t) => t.coversParent)
+    expect(cp).toEqual([['R12'], ['R12'], ['R2', 'R9'], ['R4', 'R5']])
+  })
+})
