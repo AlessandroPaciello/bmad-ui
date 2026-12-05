@@ -366,3 +366,26 @@ th { font-weight: 600; background: var(--panel-2); position: sticky; top: 0; }
 .waiting-list li { align-items: baseline; gap: .4rem; }
 .wait-open { color: var(--warning); font-size: .8rem; line-height: 1; }
 .waiting-list a { min-width: 0; overflow-wrap: anywhere; }
+
+/* Catena requisito → capability → epic → story */
+.chain-head { gap: .5rem .6rem; }
+.chain-head h2 { font-family: var(--mono); font-size: 1.05rem; }
+.chain-progress { margin: .25rem 0 .9rem; max-width: 340px; }
+.chain-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.1rem; }
+.chain-main, .chain-side { min-width: 0; }
+.chain-cap { border-top: 1px solid var(--border); padding-top: .6rem; margin-top: .6rem; }
+.chain-cap .markdown p { margin: .35rem 0; }
+.chain-side h3:not(:first-child) { margin-top: 1rem; }
+.chain-epic-reqs li { padding: .4rem 0; border-top: 1px solid var(--border); }
+.chain-epic-reqs li:first-child { border-top: 0; padding-top: 0; }
+.chain-epic-reqs .markdown { font-size: .88rem; }
+.chain-stories .ticket-line { padding-left: 0; padding-right: 0; }
+.chain-covers { margin: .35rem 0 0; border-top: 1px solid var(--border); padding-top: .45rem; }
+.chain-covers .badge { margin-left: .25rem; }
+.chain-story-group + .chain-story-group { margin-top: .45rem; }
+.chain-story-epic { display: block; margin: .35rem 0 .1rem; }
+.chain-story-epic:hover { text-decoration: none; }
+.chain-stories .ticket-line .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 900px) {
+  .chain-grid { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+}
