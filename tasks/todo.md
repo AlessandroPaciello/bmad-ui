@@ -9,9 +9,9 @@ Comandi: `npm test` · `BMAD_REPO=<clone di page-builder> GITHUB_TOKEN=<token> n
 **Descrizione:** Refactor senza cambi di comportamento. Escono da `model.ts`: `buildTickets`, `ticketContent`, `listItems`, `afterLabel`, `parentCovers`, `resolveDeps`, conflitti e relativi tipi. `model.ts` riesporta i tipi pubblici.
 
 **Criteri di accettazione:**
-- [ ] Nessun test modificato, tutti verdi (anche lo smoke test su page-builder)
-- [ ] Nessun import delle viste cambiato
-- [ ] `model.ts` sotto le 450 righe
+- [x] Nessun test modificato, tutti verdi (anche lo smoke test su page-builder)
+- [x] Nessun import delle viste cambiato
+- [x] `model.ts` sotto le 450 righe
 
 **Verifica:** `npm test` · `BMAD_REPO=… npm test` · `npm run build`
 
