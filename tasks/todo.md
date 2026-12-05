@@ -61,15 +61,15 @@ Comandi: `npm test` · `BMAD_REPO=<clone di page-builder> GITHUB_TOKEN=<token> n
 **Descrizione:** Per ticket: `status`, `mirror`, `parent`, `milestone`, `blockedBy`, `hitl`, `risk`; per epic: `status`, `milestone`.
 
 **Criteri di accettazione:**
-- [ ] Una fixture per ogni tipo di differenza, e un caso allineato senza differenze
-- [ ] `blockedBy` ignora le dipendenze non pubblicate
-- [ ] `parent`/`milestone` non controllati se epic/initiative non hanno `tracker_id`
+- [x] Una fixture per ogni tipo di differenza, e un caso allineato senza differenze
+- [x] `blockedBy` ignora le dipendenze non pubblicate
+- [x] `parent`/`milestone` non controllati se epic/initiative non hanno `tracker_id`
 
 **Verifica:** `npm test` · smoke live (Checkpoint B) · **Dipendenze:** Task 4 · **File:** `src/lib/issues.ts`, test · **Dimensione:** S
 
 ## Checkpoint B
 
-- [ ] Smoke test live: #128 `status` e `mirror`, #76 ↔ epic, milestone 1 ↔ initiative, nessun `unadopted`/`missing`
+- [x] Smoke test live: #128 `status` e `mirror`, #76 ↔ epic, milestone 1 ↔ initiative, nessun `unadopted`/`missing`
 
 ## Task 6: Integrazione (G5)
 

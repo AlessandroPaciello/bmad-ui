@@ -31,11 +31,13 @@ Domande aperte della spec risolte: le issue con label di tipo BMAD senza milesto
 
 - [x] Task 3: Label dal config, `boardState` e `localState` (G2)
 - [x] Task 4: `matchIssues`: abbinamento, `missing`, `unadopted`, `unpublished` (G3)
-- [ ] Task 5: Differenze di ticket ed epic (G4)
+- [x] Task 5: Differenze di ticket ed epic (G4)
 
 ### Checkpoint B
 
-- [ ] Smoke test live: #128 con differenze `status` e `mirror`, #76 ↔ epic, milestone 1 ↔ initiative, niente `unadopted`/`missing`
+- [x] Smoke test live: #128 con differenze `status` e `mirror`, #76 ↔ epic, milestone 1 ↔ initiative, niente `unadopted`/`missing`
+
+Esito su page-builder: 6 differenze, tutte reali — #102 rischio (toml low, GitHub medium), #115 senza padre né milestone su GitHub, #121 bloccata da #119 su GitHub ma da #122 nei file, #128 stato e mirror.
 
 ### Phase 3: Integrazione
 

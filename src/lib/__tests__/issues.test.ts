@@ -185,3 +185,73 @@ describe('G3 — abbinamento', () => {
     expect(r.unpublished).toBe(1)
   })
 })
+
+describe('G4 — differenze', () => {
+  const ms = { number: 1, title: 'X' }
+  // Ticket 1 (#9) allineato: plan in-progress, mirror in-progress, padre #76, milestone 1, dipende da ticket 4 (#11), hitl e rischio coerenti.
+  const files = (story: string, plan = `---\nticket: 1\nstatus: in-progress\n---\n`): Record<string, string> => ({
+    [`${EA}/tickets/tickets.toml`]: `[[entry]]\nid = 1\ntitle = "Uno"\nafter = [4]\nhitl = true\nrisk = "medium"\n\n[[entry]]\nid = 2\ntitle = "Due"\n\n[[entry]]\nid = 4\ntitle = "Quattro"\n\n[[entry]]\nid = 5\ntitle = "Cinque"\n`,
+    [`${EA}/tickets/story-uno.md`]: story,
+    [`${EA}/tickets/story-uno-plan.md`]: plan,
+    [`${EA}/tickets/story-quattro.md`]: `---\nid: 4\ntype: story\ntitle: Quattro\ntracker_id: "11"\n---\n`,
+  })
+  const aligned = `---\nid: 1\ntype: story\ntitle: Uno\ntracker_id: "9"\ntracker_status: in-progress\n---\n`
+  const issue9 = (extra: Partial<GhIssue> = {}) =>
+    gh(9, { labels: ['story', 'in-progress', 'hitl', 'risk:medium'], parent: 76, milestone: ms, blockedBy: [11], ...extra })
+  const others = [gh(76, { labels: ['epic', 'in-progress'], milestone: ms }), gh(10, { parent: 76, milestone: ms }), gh(11, { parent: 76, milestone: ms })]
+  const drifts = (story: string, issue: GhIssue, plan?: string) =>
+    matchIssues(project(files(story, plan)), [issue, ...others]).tickets.get('epic-a#1')!.drifts
+
+  it('nessuna differenza quando tutto coincide', () => {
+    const r = matchIssues(project(files(aligned)), [issue9(), ...others])
+    expect(r.tickets.get('epic-a#1')!.drifts).toEqual([])
+  })
+
+  it('stato del plan e mirror', () => {
+    expect(drifts(aligned.replace('tracker_status: in-progress', 'tracker_status: backlog'), issue9(), `---\nticket: 1\nstatus: built\n---\n`)).toEqual([
+      { kind: 'status', local: 'review', github: 'in-progress' },
+      { kind: 'mirror', local: 'backlog', github: 'in-progress' },
+    ])
+  })
+
+  it('padre e milestone', () => {
+    expect(drifts(aligned, issue9({ parent: undefined, milestone: { number: 2, title: 'Y' } }))).toEqual([
+      { kind: 'parent', local: '#76', github: '—' },
+      { kind: 'milestone', local: '1', github: '2' },
+    ])
+  })
+
+  it('blocchi: solo le dipendenze pubblicate', () => {
+    expect(drifts(aligned, issue9({ blockedBy: [11, 12] }))).toEqual([{ kind: 'blockedBy', local: '#11', github: '#11, #12' }])
+    // ticket 5 non pubblicato: aggiungerlo alle dipendenze non cambia nulla
+    const withUnpublished = files(aligned)
+    withUnpublished[`${EA}/tickets/tickets.toml`] = withUnpublished[`${EA}/tickets/tickets.toml`].replace('after = [4]', 'after = [4, 5]')
+    expect(matchIssues(project(withUnpublished), [issue9(), ...others]).tickets.get('epic-a#1')!.drifts).toEqual([])
+  })
+
+  it('hitl e rischio', () => {
+    expect(drifts(aligned, issue9({ labels: ['story', 'in-progress', 'risk:high'] }))).toEqual([
+      { kind: 'hitl', local: 'true', github: 'false' },
+      { kind: 'risk', local: 'medium', github: 'high' },
+    ])
+  })
+
+  it('padre e milestone non controllati senza tracker_id di epic e initiative', () => {
+    const f = files(aligned)
+    f[`${EA}/epic-a.md`] = `---\ntype: epic\ntitle: A\nparent: initiative-x\n---\n`
+    f[`${O}/initiative-x.md`] = `---\ntype: initiative\ntitle: X\n---\n`
+    const r = matchIssues(project(f), [issue9({ parent: 99, milestone: { number: 5, title: 'Z' } }), ...others])
+    expect(r.tickets.get('epic-a#1')!.drifts).toEqual([])
+  })
+
+  it('epic: stato e milestone; totale delle differenze', () => {
+    const f = files(aligned)
+    f[`${EA}/epic-a.md`] = `---\ntype: epic\ntitle: A\nparent: initiative-x\ntracker_id: "76"\nstatus: done\n---\n`
+    const r = matchIssues(project(f), [issue9(), gh(76, { labels: ['epic', 'in-progress'] }), gh(10, { parent: 76, milestone: ms }), gh(11, { parent: 76, milestone: ms })])
+    expect(r.epics.get('epic-a')!.drifts).toEqual([
+      { kind: 'status', local: 'done', github: 'in-progress' },
+      { kind: 'milestone', local: '1', github: '—' },
+    ])
+    expect(r.driftCount).toBe(2)
+  })
+})
