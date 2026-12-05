@@ -47,6 +47,7 @@ const fixture = (sources = `[${SPEC}]`) =>
     [`${O}/ux-x/EXPERIENCE.md`]: `# Experience\n\nFlussi.\n`,
     [`${O}/ux-x/validation-report.md`]: `# Validation\n\nEsito.\n`,
     [`${O}/archive-v6/epics.md`]: `# Epics v6\n\nStorico.\n`,
+    [`${O}/archive-v6/implementation-readiness-report.md`]: `# Readiness\n\nVecchio.\n`,
     [`${O}/archive-v6/spec-old/SPEC.md`]: `# Vecchia SPEC\n`,
     [`${OUT}/initiative-y/initiative-y.md`]: `---\ntype: initiative\ntitle: Y\n---\n`,
     [`${OUT}/initiative-y/architecture-y/ARCHITECTURE-SPINE.md`]: `### AD-1 — Altra initiative\n`,
@@ -104,7 +105,7 @@ describe('specifiche di un\'initiative', () => {
     expect(v.architecture[1].superseded).toMatch(/^Superato/)
     expect(paths(v.ux).sort()).toEqual([`${O}/ux-x/DESIGN.md`, `${O}/ux-x/EXPERIENCE.md`])
     expect(paths(v.reviews).sort()).toEqual([`${O}/architecture-x-2026-07-25/reviews/review-rubric.md`, `${O}/ux-x/validation-report.md`])
-    expect(paths(v.archive)).toEqual([`${O}/archive-v6/epics.md`, `${O}/archive-v6/spec-old/SPEC.md`])
+    expect(paths(v.archive)).toEqual([`${O}/archive-v6/epics.md`, `${O}/archive-v6/implementation-readiness-report.md`, `${O}/archive-v6/spec-old/SPEC.md`])
   })
 
   it('nessun documento di altre initiative né memlog; nessun duplicato tra sezioni', () => {
