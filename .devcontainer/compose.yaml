@@ -19,6 +19,9 @@ services:
       - opencode-config:/home/vscode/.config/opencode
       - openchamber:/home/vscode/.config/openchamber
       - claude:/home/vscode/.claude
+      # Config git globale del container (GIT_CONFIG_GLOBAL in devcontainer.json):
+      # sopravvive ai rebuild, non viene dall'host.
+      - git:/home/vscode/.config/devcontainer-git
     # Pubblicate solo su localhost dell'host. OpenChamber è sulla 3100 e non sulla 3000
     # per poter tenere acceso insieme il devcontainer di page-builder.
     ports:
@@ -36,3 +39,5 @@ volumes:
     name: bmad-ui-openchamber
   claude:
     name: bmad-ui-claude
+  git:
+    name: bmad-ui-git
