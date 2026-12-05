@@ -54,6 +54,7 @@ describe('P2 — dipendenze', () => {
       `[[entry]]\nid = 2\ntitle = "Due"\nafter = [1]`,
       `[[entry]]\nid = 3\ntitle = "Tre"\nafter = ["story-uno"]`,
       `[[entry]]\nid = 4\ntitle = "Quattro"\nafter = ["story-uno.md"]`,
+      `[[entry]]\nid = 5\ntitle = "Cinque"\nafter = ["1"]`,
     ].join('\n\n'),
     [`${EA}/tickets/story-uno.md`]: `---\nid: 1\ntype: story\ntitle: Uno\ntracker_id: "9"\n---\n`,
     [`${EB}/tickets/tickets.toml`]: [
@@ -82,6 +83,7 @@ describe('P2 — dipendenze', () => {
   it('riferimenti non risolti, anche un numero tra virgolette', () => {
     expect(deps(b, 4)).toEqual([{ kind: 'unresolved' }])
     expect(deps(b, 5)).toEqual([{ kind: 'unresolved' }])
+    expect(deps(a, 5)).toEqual([{ kind: 'unresolved' }])
     expect(p.warnings).toContain(`Dipendenza non risolta: ${EB}/tickets/tickets.toml entry 4 → after "nope"`)
   })
 
@@ -210,6 +212,15 @@ describe('P5 — conflitti tickets.toml ↔ story', () => {
 
   it('nessun conflitto con ordine, spazi o forma di after diversi', () => {
     expect(ticket2(`title: " Due "\nrisk: low\nhitl: false\ncovers: [R2, R1]\nafter: ["9"]`).conflicts).toEqual([])
+  })
+
+  it('un after non risolto dà un solo avviso anche con il confronto toml ↔ story', () => {
+    const p = build({
+      ...base,
+      [`${EA}/tickets/tickets.toml`]: `[[entry]]\nid = 1\ntitle = "Uno"\nafter = ["nope"]\n`,
+      [`${EA}/tickets/story-uno.md`]: `---\nid: 1\ntype: story\ntitle: Uno\nafter: ["nope"]\n---\n`,
+    })
+    expect(p.warnings.filter((w) => w.startsWith('Dipendenza non risolta'))).toHaveLength(1)
   })
 
   it('nessun conflitto se il campo manca da una parte', () => {
