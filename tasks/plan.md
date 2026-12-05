@@ -19,12 +19,12 @@ Allineare `src/lib` a BMAD 7 in sei passi piccoli, uno per requisito della spec 
 ### Phase 1: Fondamenta (rischio più alto prima)
 
 - [x] Task 1: Stati v7 e stati separati (P1)
-- [ ] Task 2: Risoluzione delle dipendenze a livello di initiative (P2)
+- [x] Task 2: Risoluzione delle dipendenze a livello di initiative (P2)
 
 ### Checkpoint A
 
-- [ ] `npm test` e `npm run build` verdi; smoke test su page-builder verde
-- [ ] Nel browser: Kanban e Dipendenze di page-builder come prima, con i nuovi stati
+- [x] `npm test` e `npm run build` verdi; smoke test su page-builder verde
+- [x] Nel browser: Kanban e Dipendenze di page-builder come prima, con i nuovi stati
 
 ### Phase 2: Dati per i moduli successivi
 

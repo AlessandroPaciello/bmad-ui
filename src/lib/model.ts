@@ -31,6 +31,12 @@ export interface Requirement {
   text: string
 }
 
+/** Dipendenza risolta da un riferimento `after`. */
+export type Dep =
+  | { ref: number | string; kind: 'ticket'; key: string }
+  | { ref: number | string; kind: 'epic'; slug: string }
+  | { ref: number | string; kind: 'unresolved' }
+
 export interface Ticket {
   key: string
   id: number
@@ -40,8 +46,10 @@ export interface Ticket {
   description?: string
   verify?: string
   covers: string[]
-  /** numero = id locale (tickets.toml), stringa = tracker id */
+  /** Riferimenti grezzi: numero = id locale, stringa = id, nome file, `epic.entry`, `epic-<slug>` o tracker id */
   after: (number | string)[]
+  /** `after` risolti a livello di initiative */
+  deps: Dep[]
   hitl: boolean
   risk?: string
   rawStatus?: string
@@ -71,6 +79,9 @@ export interface Epic {
   order: number
   doc?: Doc
   retrospective?: Doc
+  /** `after` dell'epic: grezzo e risolto */
+  after: (number | string)[]
+  gatedBy: Dep[]
   tickets: Ticket[]
   folder: string
   remote?: string
@@ -123,6 +134,8 @@ export interface Project {
   files: FileEntry[]
   docs: Map<string, Doc>
   initiatives: Initiative[]
+  /** Tutti i ticket per chiave `<epic>#<id>` */
+  tickets: Map<string, Ticket>
   memlog: MemlogEntry[]
   agents: Agent[]
   moduleSkills: ModuleSkill[]
@@ -309,6 +322,7 @@ function buildTickets(epicSlug: string, epicFolder: string, docs: Map<string, Do
       verify: str(e?.verify),
       covers: strList(e?.covers ?? fm.covers),
       after: afterList(e?.after ?? fm.after),
+      deps: [],
       hitl: Boolean(e?.hitl ?? fm.hitl),
       risk: str(e?.risk ?? fm.risk),
       rawStatus,
@@ -390,12 +404,15 @@ export function buildProject({ files, texts }: BuildInput): Project {
         order,
         doc: d,
         retrospective: retro,
+        after: afterList(e?.after ?? d?.frontmatter.after),
+        gatedBy: [],
         tickets,
         folder: efolder,
         remote: str(d?.frontmatter.remote),
       }
     })
 
+    resolveDeps(epics, warn)
     initiatives.push({
       slug,
       title: doc.title,
@@ -469,6 +486,7 @@ export function buildProject({ files, texts }: BuildInput): Project {
     files,
     docs,
     initiatives,
+    tickets: new Map(initiatives.flatMap((i) => i.epics.flatMap((e) => e.tickets.map((t) => [t.key, t] as const)))),
     memlog,
     agents,
     moduleSkills,
@@ -477,10 +495,49 @@ export function buildProject({ files, texts }: BuildInput): Project {
   }
 }
 
-/** Risolve un riferimento `after` (id locale o tracker id) nel ticket corrispondente. */
-export function resolveAfter(ref: number | string, tickets: Ticket[]): Ticket | undefined {
-  if (typeof ref === 'number') return tickets.find((t) => t.id === ref)
-  return tickets.find((t) => t.trackerId === ref) ?? tickets.find((t) => String(t.id) === ref)
+const CROSS_RE = /^([0-9A-Za-z]+)\.([0-9A-Za-z]+)$/
+const EPIC_RE = /^epic-[^/]+$/
+
+/**
+ * Risolve gli `after` di ticket ed epic di un'initiative, nell'ordine di `_resolve` di tickets.py (BMAD 7):
+ * ticket dello stesso epic (numero, id, nome file) → `epic.entry` → `epic-<slug>` → tracker id.
+ * Un numero tra virgolette non è mai l'id di un ticket vicino.
+ */
+function resolveDeps(epics: Epic[], warn: (s: string) => void) {
+  const tracker = new Map<string, string>()
+  for (const e of epics) for (const t of e.tickets) if (t.trackerId) tracker.set(t.trackerId.toLowerCase(), t.key)
+
+  const resolve = (ref: number | string, mates: Ticket[] | undefined, where: string): Dep => {
+    const text = String(ref)
+    if (mates) {
+      if (typeof ref === 'number') {
+        const hit = mates.find((o) => o.id === ref)
+        if (hit) return { ref, kind: 'ticket', key: hit.key }
+      } else {
+        const hit = mates.find((o) => o.doc && (o.doc.name === text || o.doc.name === `${text}.md`))
+        if (hit) return { ref, kind: 'ticket', key: hit.key }
+      }
+    }
+    const m = CROSS_RE.exec(text)
+    const ep = m ? epics.find((e) => e.id !== undefined && String(e.id) === m[1]) : undefined
+    if (m && ep) {
+      const hit = ep.tickets.find((o) => String(o.id) === m[2])
+      if (hit) return { ref, kind: 'ticket', key: hit.key }
+    }
+    if (EPIC_RE.test(text) && epics.some((e) => e.slug === text)) return { ref, kind: 'epic', slug: text }
+    const key = tracker.get(text.toLowerCase())
+    if (key) return { ref, kind: 'ticket', key }
+    warn(`Dipendenza non risolta: ${where} → after ${JSON.stringify(ref)}`)
+    return { ref, kind: 'unresolved' }
+  }
+
+  for (const e of epics) {
+    for (const t of e.tickets) {
+      const where = t.doc?.path ?? `${e.folder}/tickets/tickets.toml entry ${t.id}`
+      t.deps = t.after.map((r) => resolve(r, e.tickets, where))
+    }
+    e.gatedBy = e.after.map((r) => resolve(r, undefined, e.doc?.path ?? `tickets.toml epic ${e.slug}`))
+  }
 }
 
 function afterList(v: unknown): (number | string)[] {

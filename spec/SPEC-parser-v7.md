@@ -47,7 +47,7 @@ Le dipendenze si risolvono a livello di initiative al build del progetto, seguen
 4. `epic-<slug>` → l'intero epic (dipendenza da epic);
 5. `tracker_id` di un ticket o di un epic dell'initiative.
 
-Ogni ticket ha `deps: Dep[]`, dove `Dep = { ref, kind: 'ticket', key } | { ref, kind: 'epic', slug } | { ref, kind: 'unresolved' }`. L'`after` di un epic (frontmatter o `[[epic]]` del toml) diventa `gatedBy: string[]` (slug) dell'epic. I riferimenti non risolti producono un avviso con percorso del file e riferimento. `resolveAfter` resta per compatibilità o viene sostituito nei chiamanti (`Graph`, `TicketView`) senza cambiarne il comportamento visibile.
+Ogni ticket ha `deps: Dep[]`, dove `Dep = { ref, kind: 'ticket', key } | { ref, kind: 'epic', slug } | { ref, kind: 'unresolved' }`. L'`after` di un epic (frontmatter o `[[epic]]` del toml) diventa `gatedBy: Dep[]` dell'epic, risolto con le regole 3–5 (come in BMAD, dove il gate può essere un epic o un singolo ticket). Un numero tra virgolette non è mai l'id di un ticket vicino (regola di BMAD): vale solo come tracker id. I riferimenti non risolti producono un avviso con percorso del file e riferimento. `resolveAfter` resta per compatibilità o viene sostituito nei chiamanti (`Graph`, `TicketView`) senza cambiarne il comportamento visibile.
 
 ### P3 — Campi tracker e store
 

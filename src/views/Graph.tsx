@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useReady } from '../state'
-import { epicProgress, resolveAfter, type Epic, type Ticket } from '../lib/model'
+import { epicProgress, type Dep, type Epic, type Ticket } from '../lib/model'
 import { Empty, PageHeader, Progress, StatusBadge, TicketLine, ticketHref, useBase } from '../components/ui'
 
 const W = 230
@@ -16,17 +16,23 @@ interface Layout {
   width: number
   height: number
   unresolved: { t: Ticket; ref: number | string }[]
+  /** Dipendenze verso ticket o epic fuori da questo epic */
+  external: { t: Ticket; dep: Dep }[]
 }
 
 /** Layout a livelli: colonna = cammino più lungo dalle radici (con guardia sui cicli). */
 export function layoutEpic(epic: Epic): Layout {
   const edges: Layout['edges'] = []
   const unresolved: Layout['unresolved'] = []
+  const external: Layout['external'] = []
+  const byKey = new Map(epic.tickets.map((t) => [t.key, t]))
   for (const t of epic.tickets) {
-    for (const ref of t.after) {
-      const from = resolveAfter(ref, epic.tickets)
-      if (from && from !== t) edges.push({ from, to: t })
-      else unresolved.push({ t, ref })
+    for (const dep of t.deps) {
+      if (dep.kind === 'unresolved') unresolved.push({ t, ref: dep.ref })
+      else if (dep.kind === 'ticket' && byKey.has(dep.key)) {
+        const from = byKey.get(dep.key)!
+        if (from !== t) edges.push({ from, to: t })
+      } else external.push({ t, dep })
     }
   }
   const linked = new Set(edges.flatMap((e) => [e.from.key, e.to.key]))
@@ -73,6 +79,7 @@ export function layoutEpic(epic: Epic): Layout {
     width: cols.size * (W + GX) - GX,
     height: maxRows * (H + GY) - GY,
     unresolved,
+    external,
   }
 }
 
@@ -160,6 +167,21 @@ export function Graph() {
       {layout.unresolved.length > 0 && (
         <div className="callout warning small">
           Riferimenti <code>after</code> non risolti: {layout.unresolved.map((u) => `#${u.t.id} → ${u.ref}`).join(', ')}
+        </div>
+      )}
+
+      {layout.external.length > 0 && (
+        <div className="callout small">
+          Dipendenze da altri epic:{' '}
+          {layout.external.map(({ t, dep }, i) => {
+            const target = dep.kind === 'ticket' ? project.tickets.get(dep.key) : undefined
+            const label = dep.kind === 'epic' ? (epics.find((e) => e.slug === dep.slug)?.title ?? dep.slug) : target ? `${target.epicSlug} #${target.id}` : String(dep.ref)
+            return (
+              <span key={i}>
+                {i > 0 && ', '}#{t.id} → {target ? <Link to={ticketHref(base, target)}>{label}</Link> : label}
+              </span>
+            )
+          })}
         </div>
       )}
 

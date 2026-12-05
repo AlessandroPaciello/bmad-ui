@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useReady } from '../state'
-import { resolveAfter } from '../lib/model'
+import type { Dep } from '../lib/model'
 import { DocView } from '../components/DocViewer'
 import { Badge, Empty, StatusBadge, TYPE_ICON, fileHref, ticketHref, useBase } from '../components/ui'
 
@@ -16,8 +16,21 @@ export function TicketView() {
 
   if (!epic || !t) return <Empty>Ticket non trovato.</Empty>
   const current = tab ?? (t.doc ? 'story' : 'plan')
-  const deps = t.after.map((r) => ({ r, t: resolveAfter(r, epic.tickets) }))
-  const dependents = epic.tickets.filter((x) => x.after.some((r) => resolveAfter(r, epic.tickets) === t))
+  const dependents = [...project.tickets.values()].filter((x) => x.deps.some((d) => d.kind === 'ticket' && d.key === t.key))
+  const epics = init?.epics ?? []
+  const depLine = (d: Dep) => {
+    if (d.kind === 'ticket') {
+      const x = project.tickets.get(d.key)
+      if (!x) return <span className="muted">{String(d.ref)} (non trovato)</span>
+      const other = x.epicSlug !== t.epicSlug ? `${epics.find((e) => e.slug === x.epicSlug)?.title ?? x.epicSlug} · ` : ''
+      return <><Link to={ticketHref(base, x)}>{other}#{x.id} {x.title}</Link> <StatusBadge status={x.status} /></>
+    }
+    if (d.kind === 'epic') {
+      const e = epics.find((x) => x.slug === d.slug)
+      return <>Epic {e?.doc ? <Link to={fileHref(base, e.doc.path)}>{e.title}</Link> : (e?.title ?? d.slug)} {e && <StatusBadge status={e.status} />}</>
+    }
+    return <span className="muted">{String(d.ref)} (non trovato)</span>
+  }
   const idx = epic.tickets.indexOf(t)
   const prev = epic.tickets[idx - 1]
   const next = epic.tickets[idx + 1]
@@ -54,12 +67,10 @@ export function TicketView() {
         </section>
         <section className="card">
           <h3>Dipende da</h3>
-          {deps.length ? deps.map(({ r, t: d }) => (
-            <div key={String(r)}>{d ? <Link to={ticketHref(base, d)}>#{d.id} {d.title}</Link> : <span className="muted">{String(r)} (non trovato)</span>} {d && <StatusBadge status={d.status} />}</div>
-          )) : <p className="muted small">Nessuna dipendenza.</p>}
+          {t.deps.length ? t.deps.map((d) => <div key={String(d.ref)}>{depLine(d)}</div>) : <p className="muted small">Nessuna dipendenza.</p>}
           <h3>Sblocca</h3>
           {dependents.length ? dependents.map((d) => (
-            <div key={d.key}><Link to={ticketHref(base, d)}>#{d.id} {d.title}</Link> <StatusBadge status={d.status} /></div>
+            <div key={d.key}><Link to={ticketHref(base, d)}>{d.epicSlug !== t.epicSlug ? `${epics.find((e) => e.slug === d.epicSlug)?.title ?? d.epicSlug} · ` : ''}#{d.id} {d.title}</Link> <StatusBadge status={d.status} /></div>
           )) : <p className="muted small">Nessun ticket dipende da questo.</p>}
         </section>
       </div>

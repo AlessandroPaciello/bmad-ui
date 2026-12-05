@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseFrontmatter } from '../frontmatter'
-import { buildProject, parseCsv, parseMemlog, parseRequirements, makeDoc, resolveAfter, type FileEntry } from '../model'
+import { buildProject, parseCsv, parseMemlog, parseRequirements, makeDoc, type FileEntry } from '../model'
 import { normalizeStatus } from '../status'
 import { parseRepoInput } from '../github'
 
@@ -49,8 +49,8 @@ describe('buildProject', () => {
 
   it('risolve after per id locale e tracker id', () => {
     const t = p.initiatives[0].epics[0].tickets
-    expect(resolveAfter(1, t)?.title).toBe('Prima')
-    expect(resolveAfter('77', t)?.id).toBe(2)
+    expect(t[1].deps).toEqual([{ ref: 1, kind: 'ticket', key: 'epic-uno#1' }])
+    expect(t[2].deps).toEqual([{ ref: '77', kind: 'ticket', key: 'epic-uno#2' }])
   })
 
   it('legge memlog, agenti e skill', () => {
