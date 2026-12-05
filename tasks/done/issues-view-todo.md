@@ -1,6 +1,6 @@
 # Todo: issues-view
 
-Spec: [spec/SPEC-issues-view.md](../spec/SPEC-issues-view.md) · Piano: [plan.md](./plan.md)
+Spec: [spec/SPEC-issues-view.md](../../spec/SPEC-issues-view.md) · Piano: [plan.md](./plan.md)
 
 Comandi: `npm test` · `npm run build`
 
