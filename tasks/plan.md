@@ -35,9 +35,11 @@ Allineare `src/lib` a BMAD 7 in sei passi piccoli, uno per requisito della spec 
 
 ### Checkpoint B (fine modulo)
 
-- [ ] Tutti i Success Criteria della spec soddisfatti
-- [ ] Verifica nel browser di Struttura, Kanban, Dipendenze, Ticket
-- [ ] Review (`code-review-and-quality`) prima del merge
+- [x] Tutti i Success Criteria della spec soddisfatti
+- [x] Verifica nel browser di Struttura, Kanban, Dipendenze, Ticket
+- [x] Review (`code-review-and-quality`) prima del merge
+
+Esito della review: corretto un avviso duplicato per gli `after` non risolti (confronto toml ↔ story); aggiunto il caso "numero tra virgolette" con un ticket che ha la story, scoperto con una mutazione sopravvissuta. Da tenere presente: `model.ts` è a ~700 righe, prima di `github-issues` conviene spostare ticket e dipendenze in `src/lib/tickets.ts`; gli id alfanumerici dei ticket (ammessi da BMAD) non sono ancora supportati dal modello, come prima.
 
 Dettaglio dei task: [todo.md](./todo.md).
 

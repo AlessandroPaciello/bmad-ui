@@ -646,6 +646,8 @@ function resolveDeps(epics: Epic[], warn: (s: string) => void) {
     for (const t of e.tickets) if (t.trackerId) tracker.set(t.trackerId.toLowerCase(), { kind: 'ticket', key: t.key })
   }
 
+  // Il confronto toml ↔ story risolve di nuovo gli stessi riferimenti: un avviso per riferimento basta.
+  const reported = new Set<string>()
   const resolve = (ref: number | string, mates: Ticket[] | undefined, where: string): Dep => {
     const text = String(ref)
     if (mates) {
@@ -666,7 +668,9 @@ function resolveDeps(epics: Epic[], warn: (s: string) => void) {
     if (EPIC_RE.test(text) && epics.some((e) => e.slug === text)) return { ref, kind: 'epic', slug: text }
     const hit = tracker.get(text.toLowerCase())
     if (hit) return { ref, ...hit }
-    warn(`Dipendenza non risolta: ${where} → after ${JSON.stringify(ref)}`)
+    const msg = `Dipendenza non risolta: ${where} → after ${JSON.stringify(ref)}`
+    if (!reported.has(msg)) warn(msg)
+    reported.add(msg)
     return { ref, kind: 'unresolved' }
   }
 
