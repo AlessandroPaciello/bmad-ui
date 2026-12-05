@@ -34,7 +34,7 @@ export function AllIssuesTab({ project, report, repo, base }: { project: Project
       <div className="table-wrap card">
         <table className="issues-table">
           <thead>
-            <tr><th>Issue</th><th className="left">Titolo</th><th>Stato GitHub</th><th className="left">Label</th><th className="left">Nei file</th><th>Padre</th><th>Bloccata da</th></tr>
+            <tr><th>Issue</th><th className="left">Titolo</th><th>Stato GitHub</th><th className="left">Label</th><th className="left">Ticket nei file</th><th>Padre</th><th>Bloccata da</th></tr>
           </thead>
           <tbody>
             {list.map((i) => {
@@ -49,8 +49,9 @@ export function AllIssuesTab({ project, report, repo, base }: { project: Project
                   <td><span className={`badge st-${s}`}>{STATUS_LABEL[s]}</span></td>
                   <td className="left">{i.labels.map((l) => <span key={l} className="chip">{l}</span>)}</td>
                   <td className="left">
-                    {t ? <Link to={ticketHref(base, t)}><span className="muted num">#{t.id}</span> {t.title}</Link>
-                      : e ? (e.doc ? <Link to={fileHref(base, e.doc.path)}>Epic {e.title}</Link> : `Epic ${e.title}`) : <span className="muted">—</span>}
+                    {t ? (
+                      <><Link to={ticketHref(base, t)} title={t.title}>#{t.id}</Link> <span className="muted small">{epics.find((x) => x.slug === t.epicSlug)?.title}</span></>
+                    ) : e ? (e.doc ? <Link to={fileHref(base, e.doc.path)}>Epic</Link> : 'Epic') : <span className="muted">—</span>}
                   </td>
                   <td>{i.parent ? <IssueChip number={i.parent} repo={repo} issue={report.byNumber.get(i.parent)} /> : <span className="muted">—</span>}</td>
                   <td>{i.blockedBy.length ? i.blockedBy.map((n) => <IssueChip key={n} number={n} repo={repo} issue={report.byNumber.get(n)} />) : <span className="muted">—</span>}</td>

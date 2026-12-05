@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Project } from '../../lib/model'
-import { DRIFT_INFO, driftCounts, driftRows, type DriftKind, type DriftRow, type IssueReport } from '../../lib/issues'
-import { STATUS_LABEL } from '../../lib/status'
+import { DRIFT_INFO, driftCounts, driftRows, type Drift, type DriftKind, type DriftRow, type IssueReport } from '../../lib/issues'
+import { normalizeStatus, STATUS_LABEL } from '../../lib/status'
 import { DriftValue, IssueChip } from '../../components/IssueChip'
 import { fileHref, ticketHref } from '../../components/ui'
 
@@ -79,9 +79,9 @@ function Row({ r, repo, base }: { r: DriftRow; repo: string; base: string }) {
             <dt>{DRIFT_INFO[d.kind].label}</dt>
             <dd>
               <span className="drift-values">
-                <span className="muted small">file</span> <DriftValue value={d.local} repo={repo} />
+                <span className="muted small">file</span> <Value kind={d.kind} value={d.local} repo={repo} />
                 <span aria-hidden="true"> → </span>
-                <span className="muted small">GitHub</span> <DriftValue value={d.github} repo={repo} />
+                <span className="muted small">GitHub</span> <Value kind={d.kind} value={d.github} repo={repo} />
               </span>
               <span className="muted small drift-explain">{DRIFT_INFO[d.kind].explain}</span>
             </dd>
@@ -90,4 +90,11 @@ function Row({ r, repo, base }: { r: DriftRow; repo: string; base: string }) {
       </dl>
     </article>
   )
+}
+
+/** Valore leggibile: stati con le etichette dell'app (il valore grezzo nel title), hitl come sì/no, issue come chip. */
+function Value({ kind, value, repo }: { kind: Drift['kind']; value: string; repo: string }) {
+  if ((kind === 'status' || kind === 'mirror') && value !== '—') return <span title={value}>{STATUS_LABEL[normalizeStatus(value)]}</span>
+  if (kind === 'hitl') return <span>{value === 'true' ? 'sì' : 'no'}</span>
+  return <DriftValue value={value} repo={repo} />
 }

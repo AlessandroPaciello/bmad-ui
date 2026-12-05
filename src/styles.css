@@ -179,8 +179,17 @@ input, select { border: 1px solid var(--border); background: var(--panel); borde
 .column h3 { padding: .2rem .3rem .5rem; font-size: .9rem; }
 .col-done h3 { color: var(--done); } .col-in-progress h3 { color: var(--progress); } .col-review h3 { color: var(--review); } .col-ready h3 { color: var(--ready); }
 .kcard { min-width: 0; overflow: hidden; display: grid; gap: .35rem; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: .6rem .7rem; margin-bottom: .5rem; color: var(--fg); }
-.kcard:hover { border-color: var(--accent); text-decoration: none; }
+.kcard { position: relative; }
+.kcard:hover, .kcard:focus-within { border-color: var(--accent); }
 .kcard-title { font-weight: 500; line-height: 1.35; }
+.kcard-link { color: var(--fg); }
+.kcard-link:hover { text-decoration: none; }
+.kcard-link::after { content: ''; position: absolute; inset: 0; border-radius: 8px; }
+.kcard-link:focus-visible { outline: none; }
+.kcard:has(.kcard-link:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.kcard-issue a { position: relative; z-index: 1; }
+.drift-flag { font-size: .7rem; font-weight: 700; color: var(--warning); border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent); border-radius: 999px; padding: 0 .4rem; }
+.drift-flag:hover { text-decoration: none; background: color-mix(in srgb, var(--warning) 10%, transparent); }
 .kcard .row > * { min-width: 0; }
 .kcard .ellipsis { max-width: 100%; flex: 1; }
 
