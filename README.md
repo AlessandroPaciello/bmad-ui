@@ -27,7 +27,7 @@ npm run dev      # http://localhost:5173
 Inserisci `owner/repo`, `owner/repo@branch` oppure un URL GitHub (`https://github.com/owner/repo/tree/develop/...`). Gli URL dell'app sono condivisibili: `#/owner/repo/branch/board`.
 
 - **Repo pubblici**: nessun token. Vengono fatte 2–3 chiamate API per caricamento (limite anonimo: 60/ora); i file arrivano da `raw.githubusercontent.com`.
-- **Repo privati** o uso intensivo: un token *fine-grained* con **Contents: read-only** sul solo repository. Resta nel browser (sessione o, se scegli, `localStorage`) e viene inviato solo a `api.github.com`; i file si leggono via GraphQL a lotti da 60.
+- **Repo privati** o uso intensivo: un token *fine-grained* con **Contents: read-only** sul solo repository. In chiaro resta solo in memoria; se scegli *Ricorda su questo dispositivo* viene salvato in `localStorage` solo cifrato (AES-GCM, chiave derivata con PBKDF2 da una tua passphrase, mai salvata) e all'apertura della pagina ti viene chiesta la passphrase. Viene inviato solo a `api.github.com`; i file si leggono via GraphQL a lotti da 60.
 - I file sono messi in cache in IndexedDB per SHA del blob: dopo il primo caricamento si scaricano solo i file cambiati.
 
 I mockup HTML sono mostrati in un `iframe` con `sandbox="allow-scripts"` senza `allow-same-origin`, quindi i loro script non possono leggere il token né lo storage dell'app. Il markdown è reso senza HTML grezzo.
