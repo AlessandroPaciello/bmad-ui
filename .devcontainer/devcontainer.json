@@ -38,5 +38,63 @@
   },
   "otherPortsAttributes": {
     "onAutoForward": "ignore"
+  },
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "workbench.colorTheme": "Default Dark Modern",
+        "workbench.colorCustomizations": {
+          // sfondi grigi neutri
+          "editor.background": "#1c1c1c",
+          "sideBar.background": "#181818",
+          "activityBar.background": "#181818",
+          "panel.background": "#181818",
+          "terminal.background": "#181818",
+          "titleBar.activeBackground": "#181818",
+          "titleBar.inactiveBackground": "#181818",
+          "statusBar.background": "#181818",
+          "statusBar.noFolderBackground": "#181818",
+          "tab.activeBackground": "#1c1c1c",
+          "tab.inactiveBackground": "#181818",
+          "editorGroupHeader.tabsBackground": "#181818",
+          "editorWidget.background": "#232323",
+          "dropdown.background": "#232323",
+          "input.background": "#232323",
+          "quickInput.background": "#232323",
+          // bordi quasi invisibili
+          "sideBar.border": "#262626",
+          "activityBar.border": "#262626",
+          "panel.border": "#262626",
+          "titleBar.border": "#262626",
+          "statusBar.border": "#262626",
+          "tab.border": "#181818",
+          "editorGroup.border": "#262626",
+          // selezioni grigie
+          "list.activeSelectionBackground": "#2b2b2b",
+          "list.inactiveSelectionBackground": "#262626",
+          "list.hoverBackground": "#222222",
+          "editor.selectionBackground": "#3a3a3a",
+          "editor.lineHighlightBackground": "#222222",
+          // accento verde tenue
+          "focusBorder": "#4a7a62",
+          "tab.activeBorderTop": "#7fc8a0",
+          "activityBar.activeBorder": "#7fc8a0",
+          "activityBarBadge.background": "#3d6b55",
+          "badge.background": "#3d6b55",
+          "statusBarItem.remoteBackground": "#3d6b55",
+          "statusBarItem.remoteForeground": "#e8f5ee",
+          "button.background": "#3d6b55",
+          "button.hoverBackground": "#4a7d64",
+          "textLink.foreground": "#8fd4ae",
+          "progressBar.background": "#7fc8a0",
+          "editorCursor.foreground": "#7fc8a0",
+          "terminalCursor.foreground": "#7fc8a0",
+          // testo
+          "foreground": "#d4d4d4",
+          "sideBar.foreground": "#c4c4c4",
+          "descriptionForeground": "#9a9a9a"
+        }
+      }
+    }
   }
 }

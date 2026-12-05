@@ -20,7 +20,7 @@ export function Board() {
     [epics, epic, type, q],
   )
   const types = [...new Set(epics.flatMap((e) => e.tickets.map((t) => t.type)))]
-  const cols = STATUS_GROUPS.filter((s) => s !== 'blocked' || tickets.some((t) => t.status === 'blocked'))
+  const cols = STATUS_GROUPS.filter((s) => (s !== 'blocked' && s !== 'dropped') || tickets.some((t) => t.status === s))
 
   return (
     <>

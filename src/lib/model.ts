@@ -46,6 +46,12 @@ export interface Ticket {
   risk?: string
   rawStatus?: string
   status: StatusGroup
+  /** `status` del plan (stato di build) */
+  planStatus?: string
+  /** `status` della story */
+  fileStatus?: string
+  /** `tracker_status` scritto da `tickets.py mirror` */
+  trackerStatus?: string
   order: number
   doc?: Doc
   plan?: Doc
@@ -288,7 +294,10 @@ function buildTickets(epicSlug: string, epicFolder: string, docs: Map<string, Do
     const doc = ticketDocs.get(id)
     const plan = planDocs.get(id)
     const fm = doc?.frontmatter ?? {}
-    const rawStatus = str(plan?.frontmatter.status) ?? str(fm.status) ?? str(fm.tracker_status) ?? str(e?.status)
+    const planStatus = str(plan?.frontmatter.status)
+    const fileStatus = str(fm.status)
+    const trackerStatus = str(fm.tracker_status)
+    const rawStatus = planStatus ?? fileStatus ?? trackerStatus ?? str(e?.status)
     const planTitle = str(plan?.frontmatter.title)?.replace(/^[\d.]+\s+/, '')
     tickets.push({
       key: `${epicSlug}#${id}`,
@@ -304,6 +313,9 @@ function buildTickets(epicSlug: string, epicFolder: string, docs: Map<string, Do
       risk: str(e?.risk ?? fm.risk),
       rawStatus,
       status: normalizeStatus(rawStatus),
+      planStatus,
+      fileStatus,
+      trackerStatus,
       order,
       doc,
       plan,

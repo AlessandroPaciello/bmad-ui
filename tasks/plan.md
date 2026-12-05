@@ -18,7 +18,7 @@ Allineare `src/lib` a BMAD 7 in sei passi piccoli, uno per requisito della spec 
 
 ### Phase 1: Fondamenta (rischio più alto prima)
 
-- [ ] Task 1: Stati v7 e stati separati (P1)
+- [x] Task 1: Stati v7 e stati separati (P1)
 - [ ] Task 2: Risoluzione delle dipendenze a livello di initiative (P2)
 
 ### Checkpoint A

@@ -1,9 +1,10 @@
 // Smoke test opzionale su un checkout locale di un progetto BMAD:
 //   BMAD_REPO=/percorso/al/repo npm test
+// Le asserzioni `page-builder` valgono per AlessandroPaciello/page-builder@develop (vedi spec/SPEC-parser-v7.md).
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
-import { buildProject, isTextForIndex, type FileEntry } from '../model'
+import { basename, join, relative } from 'node:path'
+import { buildProject, isTextForIndex, type FileEntry, type Project } from '../model'
 
 const root = process.env.BMAD_REPO
 
@@ -17,12 +18,19 @@ function walk(dir: string, acc: string[] = []) {
   return acc
 }
 
+function load(): Project {
+  const files: FileEntry[] = walk(root!).map((p) => ({ path: relative(root!, p), sha: p, size: statSync(p).size }))
+  const texts = new Map<string, string>()
+  for (const f of files) if (isTextForIndex(f.path, '_bmad-output', f.size)) texts.set(f.path, readFileSync(join(root!, f.path), 'utf8'))
+  return buildProject({ files, texts })
+}
+
 describe.skipIf(!root)('repo reale', () => {
+  const p = root ? load() : undefined!
+  const epic = (slug: string) => p.initiatives.flatMap((i) => i.epics).find((e) => e.slug === slug)!
+  const ticket = (slug: string, id: number) => epic(slug).tickets.find((t) => t.id === id)!
+
   it('costruisce il progetto senza avvisi bloccanti', () => {
-    const files: FileEntry[] = walk(root!).map((p) => ({ path: relative(root!, p), sha: p, size: statSync(p).size }))
-    const texts = new Map<string, string>()
-    for (const f of files) if (isTextForIndex(f.path, '_bmad-output', f.size)) texts.set(f.path, readFileSync(join(root!, f.path), 'utf8'))
-    const p = buildProject({ files, texts })
     for (const i of p.initiatives) {
       console.log(`${i.slug} [${i.status}] R=${i.requirements.length}`)
       for (const e of i.epics) {
@@ -33,5 +41,13 @@ describe.skipIf(!root)('repo reale', () => {
     console.log('warnings:', p.warnings)
     expect(p.initiatives.length).toBeGreaterThan(0)
     expect(p.initiatives.every((i) => i.epics.length > 0)).toBe(true)
+  })
+
+  describe.skipIf(!root || basename(root) !== 'pb' && !root.includes('page-builder'))('page-builder', () => {
+    const DS = 'epic-design-system-token-e-componenti-da-penpot'
+
+    it('P1: stato del tracker separato', () => {
+      expect(ticket(DS, 41)).toMatchObject({ trackerStatus: 'backlog', trackerId: '128' })
+    })
   })
 })
