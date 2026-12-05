@@ -35,9 +35,9 @@ Comandi: `npm test` · `npm run build`
 **Descrizione:** Testata con repo, ora di lettura e "Rileggi issue"; cinque numeri; avanzamento per milestone; scheda Differenze con righe, voci (etichetta, file → GitHub, spiegazione), filtri per tipo (chip multipli) ed epic, messaggio quando è tutto allineato.
 
 **Criteri di accettazione:**
-- [ ] Ogni riga ha link al ticket (o al documento dell'epic) e chip della issue
-- [ ] I valori `#n` di padre e blocchi sono resi come `IssueChip`
-- [ ] Filtri con etichetta accessibile; schede con `aria-pressed`
+- [x] Ogni riga ha link al ticket (o al documento dell'epic) e chip della issue
+- [x] I valori `#n` di padre e blocchi sono resi come `IssueChip`
+- [x] Filtri con etichetta accessibile; schede con `aria-pressed`
 
 **Verifica:** `npm run build` · browser (senza token: non raggiungibile; struttura verificata con il report vuoto) · **Dipendenze:** Task 2 · **File:** `src/views/Issues.tsx`, `src/styles.css` · **Dimensione:** M
 

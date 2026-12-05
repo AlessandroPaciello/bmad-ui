@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useReady, type IssuesState } from '../state'
 import { epicProgress } from '../lib/model'
-import { DocLink, Empty, PageHeader, Progress, StatusBadge, TicketLine, useBase } from '../components/ui'
+import { DocLink, Empty, PageHeader, Progress, Stat, StatusBadge, TicketLine, useBase } from '../components/ui'
 import { IssuesNotice } from '../components/IssuesNotice'
 
 export function Overview() {
@@ -90,15 +90,6 @@ export function Overview() {
   )
 }
 
-function Stat({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
-  return (
-    <div className="stat">
-      <div className="muted small">{label}</div>
-      <div className="stat-value">{value}</div>
-      {sub && <div className="muted small">{sub}</div>}
-    </div>
-  )
-}
 
 /** Riga di stato delle issue GitHub: conteggi con link alla vista Issue, oppure perché non sono state lette. */
 function IssuesLine({ issues, base }: { issues: IssuesState; base: string }) {

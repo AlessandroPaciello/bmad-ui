@@ -27,7 +27,7 @@ Una vista **Issue** con riepilogo, milestone e tre schede (Differenze, Da sistem
 
 ### Phase 2: Vista
 
-- [ ] Task 3: Riepilogo, milestone e scheda Differenze con filtri (V2, V3)
+- [x] Task 3: Riepilogo, milestone e scheda Differenze con filtri (V2, V3)
 - [ ] Task 4: Schede Da sistemare e Tutte le issue (V4, V5)
 
 ### Phase 3: Collegamenti
