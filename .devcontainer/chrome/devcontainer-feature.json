@@ -1,0 +1,7 @@
+{
+  "id": "chrome",
+  "version": "1.0.0",
+  "name": "Google Chrome per chrome-devtools-mcp",
+  "description": "Installa Google Chrome stable e fa partire chrome-devtools-mcp in headless dentro il container",
+  "installsAfter": ["ghcr.io/devcontainers/features/common-utils"]
+}
