@@ -94,3 +94,32 @@ describe('P2 — dipendenze', () => {
     expect(p.tickets.get('epic-a#1')?.title).toBe('Uno')
   })
 })
+
+describe('P3 — campi tracker e store', () => {
+  const files = {
+    ...base,
+    [`${O}/initiative-x.md`]: `---\ntype: initiative\ntitle: X\ntracker_id: "1"\nremote: "https://github.com/o/r/milestone/1"\n---\n`,
+    [`${EA}/epic-a.md`]: `---\ntype: epic\ntitle: A\nparent: initiative-x\ntracker_id: "76"\nremote: "https://github.com/o/r/issues/76"\n---\n`,
+    [`${EA}/tickets/story-uno.md`]: `---\nid: 1\ntype: story\ntitle: Uno\ntracker_id: "9"\nassignee: "octo"\n---\n`,
+  }
+
+  it('tracker_id e remote di initiative ed epic, assignee del ticket', () => {
+    const p = build(files)
+    const i = p.initiatives[0]
+    expect(i).toMatchObject({ trackerId: '1', remote: 'https://github.com/o/r/milestone/1' })
+    expect(i.epics[0]).toMatchObject({ trackerId: '76', remote: 'https://github.com/o/r/issues/76' })
+    expect(i.epics[0].tickets[0]).toMatchObject({ trackerId: '9', assignee: 'octo' })
+  })
+
+  it('un tracker id di epic risolve un after', () => {
+    const p = build({ ...files, [`${EA}/tickets/tickets.toml`]: `[[entry]]\nid = 1\ntitle = "Uno"\n\n[[entry]]\nid = 2\ntitle = "Due"\nafter = ["76"]\n` })
+    expect(p.initiatives[0].epics[0].tickets[1].deps).toEqual([{ ref: '76', kind: 'epic', slug: 'epic-a' }])
+  })
+
+  it('config dello store, con default repo', () => {
+    const p = build({ ...files, '_bmad/custom/ticketing-store-config.toml': `[tickets]\nstore = "github"\nrepo = "o/r"\n` })
+    expect(p.tracker).toEqual({ store: 'github', repo: 'o/r' })
+    expect(build(files).tracker).toEqual({ store: 'repo' })
+    expect(build({ ...files, '_bmad/custom/ticketing-store-config.toml': `[tickets]\nstore = "github"\nrepo = ""\n` }).tracker).toEqual({ store: 'github' })
+  })
+})

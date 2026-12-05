@@ -55,5 +55,11 @@ describe.skipIf(!root)('repo reale', () => {
       expect(ticket(DS, 38).deps.filter((d) => d.kind === 'ticket')).toHaveLength(13)
       for (const t of p.tickets.values()) for (const d of t.deps) if (d.kind === 'ticket') expect(p.tickets.has(d.key)).toBe(true)
     })
+
+    it('P3: campi tracker e store', () => {
+      expect(epic(DS).trackerId).toBe('76')
+      expect(p.initiatives[0]).toMatchObject({ trackerId: '1', remote: 'https://github.com/AlessandroPaciello/page-builder/milestone/1' })
+      expect(p.tracker).toEqual({ store: 'github', repo: 'AlessandroPaciello/page-builder' })
+    })
   })
 })

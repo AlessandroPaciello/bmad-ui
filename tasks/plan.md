@@ -28,7 +28,7 @@ Allineare `src/lib` a BMAD 7 in sei passi piccoli, uno per requisito della spec 
 
 ### Phase 2: Dati per i moduli successivi
 
-- [ ] Task 3: Campi tracker su initiative/epic/ticket e config dello store (P3)
+- [x] Task 3: Campi tracker su initiative/epic/ticket e config dello store (P3)
 - [ ] Task 4: Criteri di accettazione, task, verification, scenari (P4)
 - [ ] Task 5: Conflitti tickets.toml ↔ story (P5)
 - [ ] Task 6: Covers risolti sul requisito padre (P6)
