@@ -1,56 +1,62 @@
-# Implementation Plan: parser-v7
+# Implementation Plan: github-issues
 
-Source spec: [spec/SPEC-parser-v7.md](../spec/SPEC-parser-v7.md)
+Source spec: [spec/SPEC-github-issues.md](../spec/SPEC-github-issues.md) · Modulo precedente: [done/parser-v7-plan.md](./done/parser-v7-plan.md)
 
 ## Overview
 
-Allineare `src/lib` a BMAD 7 in sei passi piccoli, uno per requisito della spec (P1–P6). Ogni passo parte da un test rosso in `model.test.ts`, aggiunge la sua asserzione allo smoke test su page-builder e lascia app e build funzionanti. Le viste cambiano solo dove un tipo cambia.
+Leggere le issue con GraphQL, abbinarle a ticket, epic e initiative, calcolare le differenze e caricarle nell'app, con una riga di stato in Panoramica. Prima un refactor senza cambi di comportamento per alleggerire `model.ts`, poi la lettura (il punto più incerto: forma della risposta GraphQL e permessi del token), poi la logica pura, infine l'integrazione.
+
+Domande aperte della spec risolte: le issue con label di tipo BMAD senza milestone né file locale sono `unadopted`; `built` locale vs `done` su GitHub è segnalato come differenza `status`.
 
 ## Architecture Decisions
 
-- **Le dipendenze si risolvono al build del progetto**, non nelle viste. `buildProject` costruisce per ogni initiative un indice (ticket per epic, epic per id e per slug, tracker id) e assegna `deps` a ogni ticket e `gatedBy` a ogni epic. `resolveAfter` sparisce: `Graph` e `TicketView` leggono `t.deps`. Così `derived-blocking` riusa lo stesso dato.
-- **Lo stato effettivo non cambia regola** (plan → story → `tracker_status` → entry); si aggiungono solo i campi separati. Le viste mostrano gli stessi stati di oggi, tranne `built`/`dropped` che ora finiscono nel gruppo giusto.
-- **Colonna `dropped` nel Kanban solo se non vuota**, come `blocked` oggi. Stile `st-dropped` neutro e attenuato.
-- **I contenuti del ticket (P4) si estraggono con `section()`** già presente in `frontmatter.ts`, più un helper per la lista dopo un'etichetta in grassetto.
-- **Smoke test**: `real.test.ts` cerca i ticket per epic slug e id, così le asserzioni restano leggibili; gira solo con `BMAD_REPO`.
+- **`src/lib/tickets.ts`** prende da `model.ts` la costruzione dei ticket, il contenuto del ticket, i conflitti e la risoluzione delle dipendenze. `model.ts` resta il punto d'ingresso (`buildProject`) e riesporta i tipi: nessun import delle viste cambia.
+- **`src/lib/issues.ts`**: `fetchIssues` (unica funzione con rete) + funzioni pure `boardState`, `localState`, `matchIssues`. Il report è indicizzato per chiave di ticket e slug di epic, così le viste future fanno lookup diretti.
+- **Label da config**: `TrackerConfig` si estende con `types` e `status` (default dello starter BMAD, sovrascritti da `[tickets.types]`/`[tickets.status]` del progetto).
+- **Caricamento in `state.tsx`** separato da quello del progetto: un errore sulle issue non blocca mai l'app.
+- **Smoke test live** gira solo con `BMAD_REPO` e `GITHUB_TOKEN`; il token viene passato al comando senza passare dalla chat.
 
 ## Task List
 
-### Phase 1: Fondamenta (rischio più alto prima)
+### Phase 1: Fondamenta
 
-- [x] Task 1: Stati v7 e stati separati (P1)
-- [x] Task 2: Risoluzione delle dipendenze a livello di initiative (P2)
+- [ ] Task 1: Spostare ticket e dipendenze in `src/lib/tickets.ts` (refactor, nessun cambio di comportamento)
+- [ ] Task 2: `fetchIssues` con GraphQL, paginazione ed errori (G1)
 
 ### Checkpoint A
 
-- [x] `npm test` e `npm run build` verdi; smoke test su page-builder verde
-- [x] Nel browser: Kanban e Dipendenze di page-builder come prima, con i nuovi stati
+- [ ] Test e build verdi; smoke test live su page-builder legge 41 issue in una richiesta
 
-### Phase 2: Dati per i moduli successivi
+### Phase 2: Logica
 
-- [x] Task 3: Campi tracker su initiative/epic/ticket e config dello store (P3)
-- [x] Task 4: Criteri di accettazione, task, verification, scenari (P4)
-- [x] Task 5: Conflitti tickets.toml ↔ story (P5)
-- [x] Task 6: Covers risolti sul requisito padre (P6)
+- [ ] Task 3: Label dal config, `boardState` e `localState` (G2)
+- [ ] Task 4: `matchIssues`: abbinamento, `missing`, `unadopted`, `unpublished` (G3)
+- [ ] Task 5: Differenze di ticket ed epic (G4)
 
-### Checkpoint B (fine modulo)
+### Checkpoint B
 
-- [x] Tutti i Success Criteria della spec soddisfatti
-- [x] Verifica nel browser di Struttura, Kanban, Dipendenze, Ticket
-- [x] Review (`code-review-and-quality`) prima del merge
+- [ ] Smoke test live: #128 con differenze `status` e `mirror`, #76 ↔ epic, milestone 1 ↔ initiative, niente `unadopted`/`missing`
 
-Esito della review: corretto un avviso duplicato per gli `after` non risolti (confronto toml ↔ story); aggiunto il caso "numero tra virgolette" con un ticket che ha la story, scoperto con una mutazione sopravvissuta. Da tenere presente: `model.ts` è a ~700 righe, prima di `github-issues` conviene spostare ticket e dipendenze in `src/lib/tickets.ts`; gli id alfanumerici dei ticket (ammessi da BMAD) non sono ancora supportati dal modello, come prima.
+### Phase 3: Integrazione
 
-Dettaglio dei task: [todo.md](./todo.md).
+- [ ] Task 6: Stato delle issue in `state.tsx`, riga in Panoramica, permesso nella schermata di connessione (G5)
+
+### Checkpoint C (fine modulo)
+
+- [ ] Success Criteria della spec
+- [ ] Browser: Panoramica senza token (messaggio) e con token (conteggio)
+- [ ] Review con `code-review-and-quality`
+
+Dettaglio: [todo.md](./todo.md).
 
 ## Risks and Mitigations
 
 | Rischio | Impatto | Mitigazione |
 |---|---|---|
-| Spostare la risoluzione di `after` rompe il grafo intra-epic | Medio | Test sul comportamento attuale prima di spostare il codice; controllo nel browser al Checkpoint A |
-| Forme di `after` non viste in page-builder (alfanumeriche, nome file) | Basso | Fixture dedicate copiate dalle regole di `tickets.py` `_resolve` |
-| Il formato del plan cambia tra versioni di BMAD | Basso | Estrazione tollerante: sezione assente = lista vuota, nessun errore |
-| Il repo di prova cambia su `develop` | Basso | Lo smoke test è opzionale; i valori attesi sono documentati nella spec |
+| Il refactor rompe qualcosa | Medio | Nessun test cambia; smoke test su page-builder prima e dopo |
+| Forma GraphQL o permessi diversi dal previsto | Medio | Task 2 subito, verificato dal vivo al Checkpoint A |
+| Token non disponibile nel browser headless | Basso | Verifica con token nel browser fatta dall'utente su dev server o sito; nel test automatico il token passa da variabile d'ambiente |
+| Repo con molte issue | Basso | 100 per pagina, massimo 20 pagine con avviso |
 
 ## Open Questions
 

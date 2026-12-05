@@ -1,116 +1,87 @@
-# Todo: parser-v7
+# Todo: github-issues
 
-Spec: [spec/SPEC-parser-v7.md](../spec/SPEC-parser-v7.md) · Piano: [plan.md](./plan.md)
+Spec: [spec/SPEC-github-issues.md](../spec/SPEC-github-issues.md) · Piano: [plan.md](./plan.md)
 
-Comandi: `npm test` · `BMAD_REPO=<clone di page-builder> npm test` · `npm run build`
+Comandi: `npm test` · `BMAD_REPO=<clone di page-builder> GITHUB_TOKEN=<token> npm test` · `npm run build`
 
-## Task 1: Stati v7 e stati separati (P1)
+## Task 1: Spostare ticket e dipendenze in `src/lib/tickets.ts`
 
-**Descrizione:** `StatusGroup` aggiunge `dropped`; la mappa segue `STATUSES` di BMAD 7 (`built`/`in-review` → review, `ready-for-dev` → ready, `dropped` → dropped, `blocked` → blocked). Il ticket espone `planStatus`, `fileStatus`, `trackerStatus` accanto a `status`/`rawStatus`.
-
-**Criteri di accettazione:**
-- [ ] `normalizeStatus` dà il gruppo della tabella P1 per ognuno degli 8 stati di BMAD 7
-- [ ] Un ticket con plan `done` e `tracker_status: backlog` ha `status = 'done'`, `planStatus = 'done'`, `trackerStatus = 'backlog'`
-- [ ] Il Kanban mostra la colonna "Abbandonato" solo se ci sono ticket `dropped`
-
-**Verifica:** `npm test` · `npm run build` · smoke: ticket 41 del design system ha `trackerStatus = 'backlog'`
-
-**Dipendenze:** nessuna
-
-**File:** `src/lib/status.ts`, `src/lib/model.ts`, `src/views/Board.tsx`, `src/styles.css`, `src/lib/__tests__/model.test.ts`, `src/lib/__tests__/real.test.ts`
-
-**Dimensione:** S
-
-## Task 2: Risoluzione delle dipendenze a livello di initiative (P2)
-
-**Descrizione:** `buildProject` risolve `after` di ticket ed epic con le 5 regole della spec in ordine, produce `Ticket.deps` e `Epic.gatedBy`, e un avviso per ogni riferimento non risolto. `Graph` e `TicketView` usano `deps` al posto di `resolveAfter`; il grafo resta intra-epic (le dipendenze tra epic sono di `derived-blocking`), il ticket mostra anche quelle verso altri epic.
+**Descrizione:** Refactor senza cambi di comportamento. Escono da `model.ts`: `buildTickets`, `ticketContent`, `listItems`, `afterLabel`, `parentCovers`, `resolveDeps`, conflitti e relativi tipi. `model.ts` riesporta i tipi pubblici.
 
 **Criteri di accettazione:**
-- [ ] Fixture con le 5 forme (numero, id/nome file, `1.2`, `epic-<slug>`, tracker id) risolte nel ticket o epic atteso; una forma inesistente dà `kind: 'unresolved'` e un avviso con percorso
-- [ ] `after` di un epic produce `gatedBy` con lo slug dell'epic indicato
-- [ ] Il grafo di page-builder (epic design system) ha gli stessi archi di prima
+- [ ] Nessun test modificato, tutti verdi (anche lo smoke test su page-builder)
+- [ ] Nessun import delle viste cambiato
+- [ ] `model.ts` sotto le 450 righe
 
-**Verifica:** `npm test` · `npm run build` · smoke: nessun avviso "after" non risolto · browser: vista Dipendenze e pagina del ticket 38
+**Verifica:** `npm test` · `BMAD_REPO=… npm test` · `npm run build`
 
-**Dipendenze:** Task 1
+**Dipendenze:** nessuna · **File:** `src/lib/model.ts`, `src/lib/tickets.ts` · **Dimensione:** S
 
-**File:** `src/lib/model.ts`, `src/views/Graph.tsx`, `src/views/TicketView.tsx`, `src/lib/__tests__/model.test.ts`, `src/lib/__tests__/real.test.ts`
+## Task 2: `fetchIssues` (G1)
 
-**Dimensione:** M
+**Descrizione:** Query GraphQL su `repository.issues` (stati tutti, 100 per pagina, cursore, massimo 20 pagine) con i campi di `GhIssue`; errori distinti per token assente, 401, permessi (`FORBIDDEN`/"Resource not accessible"), repository non trovato, limite di richieste.
+
+**Criteri di accettazione:**
+- [ ] Con `fetch` simulato: due pagine unite, campi mappati (`parent`, `blockedBy`, `milestone`, `stateReason`)
+- [ ] Ognuno dei 5 errori produce il suo messaggio; senza token nessuna chiamata a `fetch`
+- [ ] Il token non compare in nessun messaggio di errore
+
+**Verifica:** `npm test` · smoke live: 41 issue su page-builder in una richiesta
+
+**Dipendenze:** nessuna · **File:** `src/lib/issues.ts`, `src/lib/__tests__/issues.test.ts`, `src/lib/__tests__/real.test.ts` · **Dimensione:** S
 
 ## Checkpoint A
 
-- [ ] Test e build verdi, smoke test verde
-- [ ] Kanban e Dipendenze di page-builder nel browser come prima
+- [ ] Test e build verdi; lettura dal vivo riuscita
 
-## Task 3: Campi tracker e config dello store (P3)
+## Task 3: Label dal config, `boardState`, `localState` (G2)
 
-**Descrizione:** `Initiative` ed `Epic` leggono `tracker_id` e `remote`; `Ticket` legge `assignee`; `Project.tracker` viene da `_bmad/custom/ticketing-store-config.toml`, con default `{ store: 'repo' }`.
-
-**Criteri di accettazione:**
-- [ ] Fixture con config `store = "github"` e `repo = "o/r"` → `project.tracker` corretto; senza file → `{ store: 'repo' }`
-- [ ] Epic e initiative con `tracker_id` lo espongono come stringa
-
-**Verifica:** `npm test` · smoke: epic design system `trackerId = '76'`, initiative `trackerId = '1'` con remote della milestone, `tracker = { store: 'github', repo: 'AlessandroPaciello/page-builder' }`
-
-**Dipendenze:** Task 1
-
-**File:** `src/lib/model.ts`, `src/lib/__tests__/model.test.ts`, `src/lib/__tests__/real.test.ts`
-
-**Dimensione:** S
-
-## Task 4: Criteri di accettazione, task, verification, scenari (P4)
-
-**Descrizione:** Dal plan: lista dopo `**Acceptance Criteria:**` in `## Tasks & Acceptance`, conteggio delle checkbox della stessa sezione, sezione `## Verification`; fallback `## Acceptance Criteria` della story. Dagli epic: `#### Scenario:` con WHEN/THEN sotto ogni requisito.
+**Descrizione:** `TrackerConfig` aggiunge `types` e `status` con i default dello starter BMAD, sovrascritti da `[tickets.types]`/`[tickets.status]`. `boardState` dà lo stato GitHub della issue; `localState` applica `STATE_OF` allo status del plan.
 
 **Criteri di accettazione:**
-- [ ] Fixture di plan → `acceptance` con le voci, `tasks = { done, total }` corretti, `verification` presente
-- [ ] Senza plan né sezione → `acceptance = []`, `tasks = { done: 0, total: 0 }`
-- [ ] Requisito di epic con due scenari → `scenarios` con titolo, when, then
+- [ ] `CLOSED`+`NOT_PLANNED`/`DUPLICATE` → dropped; altro `CLOSED` → done; `OPEN` → label di stato, altrimenti backlog
+- [ ] Label di stato ridefinita nel config (es. `review = "in-review"`) riconosciuta
+- [ ] `localState` per gli 8 stati BMAD e per il plan assente
 
-**Verifica:** `npm test` · smoke: ticket 27 ha 4 criteri e task 8/8
+**Verifica:** `npm test` · **Dipendenze:** Task 2 · **File:** `src/lib/issues.ts`, `src/lib/model.ts`, test · **Dimensione:** S
 
-**Dipendenze:** Task 1
+## Task 4: `matchIssues` (G3)
 
-**File:** `src/lib/model.ts`, `src/lib/frontmatter.ts`, `src/lib/__tests__/model.test.ts`, `src/lib/__tests__/real.test.ts`
-
-**Dimensione:** S
-
-## Task 5: Conflitti tickets.toml ↔ story (P5)
-
-**Descrizione:** Con entry e story entrambe presenti, `Ticket.conflicts` elenca i campi `title`, `risk`, `hitl`, `covers`, `after` diversi dopo normalizzazione (`after` confrontato sulle dipendenze risolte).
+**Descrizione:** Abbinamento per `tracker_id` di ticket, epic (issue) e initiative (milestone); liste `missing`, `unadopted` (label di tipo BMAD o milestone di un'initiative), conteggio `unpublished`.
 
 **Criteri di accettazione:**
-- [ ] Fixture con `risk` diverso → un conflitto `{ field: 'risk', toml, file }`
-- [ ] Stessi valori con ordine o spazi diversi → nessun conflitto
-- [ ] Valore mostrato invariato (toml prima)
+- [ ] Ticket, epic e milestone abbinati nella fixture
+- [ ] Issue senza label BMAD e fuori milestone ignorata; con label `story` e senza file → `unadopted`
+- [ ] `tracker_id` senza issue → `missing`
 
-**Verifica:** `npm test` · smoke: ticket 27 ha il conflitto `risk` low/medium
+**Verifica:** `npm test` · **Dipendenze:** Task 3 · **File:** `src/lib/issues.ts`, test · **Dimensione:** S
 
-**Dipendenze:** Task 2
+## Task 5: Differenze (G4)
 
-**File:** `src/lib/model.ts`, `src/lib/__tests__/model.test.ts`, `src/lib/__tests__/real.test.ts`
-
-**Dimensione:** S
-
-## Task 6: Covers risolti sul requisito padre (P6)
-
-**Descrizione:** `Ticket.coversParent` risolve ogni `covers` sul requisito dell'epic (anche `R1.2` → `R1`) e poi sui suoi `refs` padre.
+**Descrizione:** Per ticket: `status`, `mirror`, `parent`, `milestone`, `blockedBy`, `hitl`, `risk`; per epic: `status`, `milestone`.
 
 **Criteri di accettazione:**
-- [ ] Story con `covers = ["R1"]` in un epic con `R1 (parent R12)` → `coversParent = ["R12"]`
-- [ ] `R1.2` → stesso risultato di `R1`; requisito assente → id originale
+- [ ] Una fixture per ogni tipo di differenza, e un caso allineato senza differenze
+- [ ] `blockedBy` ignora le dipendenze non pubblicate
+- [ ] `parent`/`milestone` non controllati se epic/initiative non hanno `tracker_id`
 
-**Verifica:** `npm test` · smoke: un ticket dell'epic fondamenta con `R1` ha `coversParent = ['R12']`
-
-**Dipendenze:** Task 1
-
-**File:** `src/lib/model.ts`, `src/lib/__tests__/model.test.ts`, `src/lib/__tests__/real.test.ts`
-
-**Dimensione:** XS
+**Verifica:** `npm test` · smoke live (Checkpoint B) · **Dipendenze:** Task 4 · **File:** `src/lib/issues.ts`, test · **Dimensione:** S
 
 ## Checkpoint B
 
-- [ ] Success Criteria della spec soddisfatti
-- [ ] Browser: Struttura, Kanban, Dipendenze, Ticket su page-builder
-- [ ] Review con `code-review-and-quality`
+- [ ] Smoke test live: #128 `status` e `mirror`, #76 ↔ epic, milestone 1 ↔ initiative, nessun `unadopted`/`missing`
+
+## Task 6: Integrazione (G5)
+
+**Descrizione:** `IssuesState` in `state.tsx` (idle, off, no-token, loading, ready, error), caricato dopo il progetto e da "Ricarica"; riga in Panoramica; *Issues: read* nel testo della schermata di connessione.
+
+**Criteri di accettazione:**
+- [ ] Store non GitHub → `off`, nessuna richiesta; senza token → `no-token`, nessuna richiesta
+- [ ] Un errore delle issue compare in Panoramica e non blocca le altre viste
+- [ ] Con token: `N issue · M differenze`
+
+**Verifica:** `npm run build` · browser senza token; con token verifica dell'utente · **Dipendenze:** Task 5 · **File:** `src/state.tsx`, `src/views/Overview.tsx`, `src/views/Connect.tsx` · **Dimensione:** M
+
+## Checkpoint C
+
+- [ ] Success Criteria della spec · browser · review
