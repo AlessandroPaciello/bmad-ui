@@ -2,3 +2,7 @@ node_modules
 dist
 *.log
 .DS_Store
+
+# Skill degli agenti: non committate, si ripristinano da skills-lock.json con `npx skills install`
+.agents/skills/
+.claude/skills/
