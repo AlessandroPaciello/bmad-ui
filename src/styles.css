@@ -333,3 +333,24 @@ th { font-weight: 600; background: var(--panel-2); position: sticky; top: 0; }
 .issues-table td, .issues-table th { vertical-align: top; }
 .issues-table td:nth-child(6), .issues-table td:nth-child(7) { white-space: nowrap; }
 .issues-table td .issue-chip + .issue-chip { margin-left: .25rem; }
+
+/* Pagina del ticket */
+.ticket-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; margin-bottom: 1rem; align-items: start; }
+.ticket-col > .card:last-child { margin-bottom: 0; }
+.ticket-grid > * { min-width: 0; }
+@media (max-width: 760px) { .ticket-grid { grid-template-columns: 1fr; } }
+.card-title { font-size: 1rem; }
+.card-subhead { margin-top: .75rem; align-items: baseline; }
+.card-subhead h3 { margin: 0; }
+.acceptance ul, .verification ul { padding-left: 1.2rem; margin: .4rem 0; }
+.acceptance li + li { margin-top: .3rem; }
+.tasks-progress { margin-top: .6rem; }
+.tasks-progress .progress-wrap { flex: 1; }
+.status-sources { width: 100%; border-collapse: collapse; }
+.status-sources th { background: none; font-weight: 500; text-align: left; white-space: nowrap; position: static; }
+.status-sources th, .status-sources td { border-bottom: 1px solid var(--border); padding: .3rem .4rem .3rem 0; }
+.conflicts ul { margin: .3rem 0 0; padding-left: 1.1rem; }
+.req-list > li + li { border-top: 1px solid var(--border); padding-top: .5rem; }
+.req-parent { margin: .2rem 0 0 .2rem; }
+.scenarios { list-style: none; padding: 0; margin: .35rem 0 0 .2rem; display: grid; gap: .3rem; }
+.kw { font-family: var(--mono); font-size: .7rem; font-weight: 700; color: var(--muted); }

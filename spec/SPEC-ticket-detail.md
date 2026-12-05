@@ -65,7 +65,7 @@ Come nei moduli precedenti. File: `src/views/TicketView.tsx` diviso in `src/view
 
 - D1–D7 implementati; `statusSources` testata; test esistenti invariati; build verde.
 - Ticket 27: 4 criteri, task 8/8, verification del plan, conflitto `risk`, con token differenza `Rischio` e chip `issue 102 · GitHub: Fatto`.
-- Ticket 41: con token, stato con quattro fonti di cui GitHub *In corso*, due differenze, `≠ 2`.
+- Ticket 41: con token, stato con le fonti presenti (la story non ha `status` e il plan manca: mirror *Backlog* e GitHub *In corso*), due differenze, `≠ 2`.
 - Ticket di Fondamenta con `R1`: requisito dell'epic e R12 dell'initiative con testo.
 
 ## Out of Scope (Deferred)

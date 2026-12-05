@@ -14,10 +14,10 @@ Solo presentazione: i dati ci sono già. Prima la funzione pura per lo stato da 
 
 ## Task List
 
-- [ ] Task 1: `statusSources` con test
-- [ ] Task 2: Testata (D1), Criteri (D2), Verifica (D3)
-- [ ] Task 3: Stato e differenze (D4), Conflitti (D5)
-- [ ] Task 4: Requisiti coperti (D6) e layout a due colonne (D7)
+- [x] Task 1: `statusSources` con test
+- [x] Task 2: Testata (D1), Criteri (D2), Verifica (D3)
+- [x] Task 3: Stato e differenze (D4), Conflitti (D5)
+- [x] Task 4: Requisiti coperti (D6) e layout a due colonne (D7)
 
 ### Checkpoint (fine modulo)
 
