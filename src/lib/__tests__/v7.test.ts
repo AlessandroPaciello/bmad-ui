@@ -184,3 +184,35 @@ describe('P4 — contenuto del ticket', () => {
     expect(r2.scenarios).toEqual([])
   })
 })
+
+describe('P5 — conflitti tickets.toml ↔ story', () => {
+  const toml = `[[entry]]\nid = 1\ntitle = "Uno"\n\n[[entry]]\nid = 2\ntitle = "Due"\nrisk = "low"\nhitl = false\ncovers = ["R1", "R2"]\nafter = [1]\n`
+  const story = (fm: string) => `---\nid: 2\ntype: story\n${fm}\n---\n`
+  const ticket2 = (fm: string) =>
+    build({
+      ...base,
+      [`${EA}/tickets/tickets.toml`]: toml,
+      [`${EA}/tickets/story-uno.md`]: `---\nid: 1\ntype: story\ntitle: Uno\ntracker_id: "9"\n---\n`,
+      [`${EA}/tickets/story-due.md`]: story(fm),
+    }).initiatives[0].epics[0].tickets[1]
+
+  it('segnala i campi diversi e lascia il valore del toml', () => {
+    const t = ticket2(`title: "Due bis"\nrisk: medium\nhitl: true\ncovers: [R1]\nafter: []`)
+    expect(t.conflicts).toEqual([
+      { field: 'title', toml: 'Due', file: 'Due bis' },
+      { field: 'risk', toml: 'low', file: 'medium' },
+      { field: 'hitl', toml: 'false', file: 'true' },
+      { field: 'covers', toml: 'R1, R2', file: 'R1' },
+      { field: 'after', toml: 'epic-a#1', file: '—' },
+    ])
+    expect(t).toMatchObject({ title: 'Due', risk: 'low', hitl: false })
+  })
+
+  it('nessun conflitto con ordine, spazi o forma di after diversi', () => {
+    expect(ticket2(`title: " Due "\nrisk: low\nhitl: false\ncovers: [R2, R1]\nafter: ["9"]`).conflicts).toEqual([])
+  })
+
+  it('nessun conflitto se il campo manca da una parte', () => {
+    expect(ticket2(`title: Due`).conflicts).toEqual([])
+  })
+})

@@ -75,5 +75,12 @@ describe.skipIf(!root)('repo reale', () => {
       expect(withPlan.filter((x) => /^[-*]\s+\[[ xX]\]/m.test(x.plan!.body) && !x.tasks.total).map((x) => x.plan!.path)).toEqual([])
       expect(withPlan.filter((x) => x.acceptance.length).length).toBe(42)
     })
+
+    it('P5: conflitti toml ↔ story', () => {
+      const all = [...p.tickets.values()].flatMap((t) => t.conflicts.map((c) => `${t.key} ${c.field}: ${c.toml} | ${c.file}`))
+      console.log('conflitti:', all)
+      expect(ticket(DS, 27).conflicts).toContainEqual({ field: 'risk', toml: 'low', file: 'medium' })
+      expect(all.filter((c) => / after: /.test(c))).toEqual([])
+    })
   })
 })

@@ -80,7 +80,18 @@ export interface Ticket {
   tasks: { done: number; total: number }
   /** Sezione `## Verification` del plan */
   verification?: string
+  /** Campi in cui l'entry di tickets.toml e il frontmatter della story dicono cose diverse (vale il toml) */
+  conflicts: Conflict[]
 }
+
+export interface Conflict {
+  field: 'title' | 'risk' | 'hitl' | 'covers' | 'after'
+  toml: string
+  file: string
+}
+
+/** `after` grezzi di toml e story, quando ci sono entrambi: si confrontano dopo la risoluzione. */
+const afterPairs = new WeakMap<Ticket, { toml: (number | string)[]; file: (number | string)[] }>()
 
 export interface Epic {
   slug: string
@@ -391,6 +402,21 @@ function buildTickets(epicSlug: string, epicFolder: string, docs: Map<string, Do
     const trackerStatus = str(fm.tracker_status)
     const rawStatus = planStatus ?? fileStatus ?? trackerStatus ?? str(e?.status)
     const planTitle = str(plan?.frontmatter.title)?.replace(/^[\d.]+\s+/, '')
+    const conflicts: Conflict[] = []
+    if (e && doc) {
+      const scalar = (field: 'title' | 'risk', a: unknown, b: unknown) => {
+        const x = str(a)?.trim(), y = str(b)?.trim()
+        if (x !== undefined && y !== undefined && x !== y) conflicts.push({ field, toml: x, file: y })
+      }
+      scalar('title', e.title, fm.title)
+      scalar('risk', e.risk, fm.risk)
+      if (e.hitl !== undefined && fm.hitl !== undefined && Boolean(e.hitl) !== Boolean(fm.hitl))
+        conflicts.push({ field: 'hitl', toml: String(Boolean(e.hitl)), file: String(Boolean(fm.hitl)) })
+      if (e.covers !== undefined && fm.covers !== undefined) {
+        const x = strList(e.covers).map((c) => c.trim()), y = strList(fm.covers).map((c) => c.trim())
+        if ([...x].sort().join() !== [...y].sort().join()) conflicts.push({ field: 'covers', toml: x.join(', '), file: y.join(', ') })
+      }
+    }
     tickets.push({
       key: `${epicSlug}#${id}`,
       id,
@@ -416,7 +442,9 @@ function buildTickets(epicSlug: string, epicFolder: string, docs: Map<string, Do
       remote: str(fm.remote),
       assignee: str(fm.assignee) || undefined,
       ...ticketContent(doc, plan),
+      conflicts,
     })
+    if (e?.after !== undefined && doc && fm.after !== undefined) afterPairs.set(tickets[tickets.length - 1], { toml: afterList(e.after), file: afterList(fm.after) })
   }
   entries.forEach((e, i) => {
     const id = num(e.id)
@@ -628,6 +656,13 @@ function resolveDeps(epics: Epic[], warn: (s: string) => void) {
     for (const t of e.tickets) {
       const where = t.doc?.path ?? `${e.folder}/tickets/tickets.toml entry ${t.id}`
       t.deps = t.after.map((r) => resolve(r, e.tickets, where))
+      const pair = afterPairs.get(t)
+      if (pair) {
+        const label = (d: Dep) => (d.kind === 'ticket' ? d.key : d.kind === 'epic' ? d.slug : String(d.ref))
+        const norm = (refs: (number | string)[]) => [...new Set(refs.map((r) => label(resolve(r, e.tickets, where))))].sort().join(', ') || '—'
+        const x = norm(pair.toml), y = norm(pair.file)
+        if (x !== y) t.conflicts.push({ field: 'after', toml: x, file: y })
+      }
     }
     e.gatedBy = e.after.map((r) => resolve(r, undefined, e.doc?.path ?? `tickets.toml epic ${e.slug}`))
   }
