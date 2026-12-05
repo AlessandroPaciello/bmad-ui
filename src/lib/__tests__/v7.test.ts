@@ -1,13 +1,7 @@
 // Formato BMAD 7 (riferimento: BMAD-METHOD v7.2.0, skills/method/bmod-method/scripts/tickets.py).
 import { describe, expect, it } from 'vitest'
-import { buildProject, type FileEntry, type Project } from '../model'
 import { normalizeStatus } from '../status'
-
-export function build(entries: Record<string, string>): Project {
-  const texts = new Map(Object.entries(entries))
-  const files: FileEntry[] = [...texts.keys()].map((path) => ({ path, sha: path, size: 10 }))
-  return buildProject({ files, texts })
-}
+import { build } from './helpers'
 
 const O = '_bmad-output/initiative-x'
 const T = `${O}/tickets`
@@ -120,9 +114,11 @@ describe('P3 — campi tracker e store', () => {
 
   it('config dello store, con default repo', () => {
     const p = build({ ...files, '_bmad/custom/ticketing-store-config.toml': `[tickets]\nstore = "github"\nrepo = "o/r"\n` })
-    expect(p.tracker).toEqual({ store: 'github', repo: 'o/r' })
-    expect(build(files).tracker).toEqual({ store: 'repo' })
-    expect(build({ ...files, '_bmad/custom/ticketing-store-config.toml': `[tickets]\nstore = "github"\nrepo = ""\n` }).tracker).toEqual({ store: 'github' })
+    expect(p.tracker).toMatchObject({ store: 'github', repo: 'o/r' })
+    expect(build(files).tracker).toMatchObject({ store: 'repo' })
+    expect(build(files).tracker.repo).toBeUndefined()
+    expect(build({ ...files, '_bmad/custom/ticketing-store-config.toml': `[tickets]\nstore = "github"\nrepo = ""\n` }).tracker).toMatchObject({ store: 'github' })
+    expect(build({ ...files, '_bmad/custom/ticketing-store-config.toml': `[tickets]\nstore = "github"\nrepo = ""\n` }).tracker.repo).toBeUndefined()
   })
 })
 

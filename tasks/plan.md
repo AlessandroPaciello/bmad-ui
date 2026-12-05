@@ -29,7 +29,7 @@ Domande aperte della spec risolte: le issue con label di tipo BMAD senza milesto
 
 ### Phase 2: Logica
 
-- [ ] Task 3: Label dal config, `boardState` e `localState` (G2)
+- [x] Task 3: Label dal config, `boardState` e `localState` (G2)
 - [ ] Task 4: `matchIssues`: abbinamento, `missing`, `unadopted`, `unpublished` (G3)
 - [ ] Task 5: Differenze di ticket ed epic (G4)
 

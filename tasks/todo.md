@@ -39,9 +39,9 @@ Comandi: `npm test` · `BMAD_REPO=<clone di page-builder> GITHUB_TOKEN=<token> n
 **Descrizione:** `TrackerConfig` aggiunge `types` e `status` con i default dello starter BMAD, sovrascritti da `[tickets.types]`/`[tickets.status]`. `boardState` dà lo stato GitHub della issue; `localState` applica `STATE_OF` allo status del plan.
 
 **Criteri di accettazione:**
-- [ ] `CLOSED`+`NOT_PLANNED`/`DUPLICATE` → dropped; altro `CLOSED` → done; `OPEN` → label di stato, altrimenti backlog
-- [ ] Label di stato ridefinita nel config (es. `review = "in-review"`) riconosciuta
-- [ ] `localState` per gli 8 stati BMAD e per il plan assente
+- [x] `CLOSED`+`NOT_PLANNED`/`DUPLICATE` → dropped; altro `CLOSED` → done; `OPEN` → label di stato, altrimenti backlog
+- [x] Label di stato ridefinita nel config (es. `review = "in-review"`) riconosciuta
+- [x] `localState` per gli 8 stati BMAD e per il plan assente
 
 **Verifica:** `npm test` · **Dipendenze:** Task 2 · **File:** `src/lib/issues.ts`, `src/lib/model.ts`, test · **Dimensione:** S
 

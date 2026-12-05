@@ -1,5 +1,10 @@
 // Issue GitHub del progetto (store `github` di BMAD 7): lettura via GraphQL e confronto con i file.
 // Si leggono solo metadati, mai il corpo delle issue. Riferimento: bmad-agent-po/config/github-ticketing.toml.
+import type { TrackerLabels } from './model'
+import { normalizeStatus } from './status'
+
+/** Stati della board di BMAD 7 (`STATES` di tickets.py). */
+export type BoardState = 'backlog' | 'in-progress' | 'review' | 'done' | 'dropped'
 
 export interface GhIssue {
   number: number
@@ -136,4 +141,17 @@ function toIssue(n: RawIssue): GhIssue {
     assignees: n.assignees.nodes.map((a) => a.login),
     updatedAt: n.updatedAt,
   }
+}
+
+/** Stato della board che la issue rappresenta: chiusa = done o dropped, aperta = label di stato (default backlog). */
+export function boardState(issue: GhIssue, labels: TrackerLabels): BoardState {
+  if (issue.state === 'CLOSED') return issue.stateReason === 'NOT_PLANNED' || issue.stateReason === 'DUPLICATE' ? 'dropped' : 'done'
+  for (const s of ['in-progress', 'review', 'backlog'] as const) if (issue.labels.includes(labels.status[s])) return s
+  return 'backlog'
+}
+
+/** Stato della board che BMAD ricava dallo status del plan (`STATE_OF`): ready → backlog, blocked → in-progress. */
+export function localState(planStatus: string | undefined): BoardState {
+  const g = normalizeStatus(planStatus)
+  return g === 'ready' ? 'backlog' : g === 'blocked' ? 'in-progress' : g
 }

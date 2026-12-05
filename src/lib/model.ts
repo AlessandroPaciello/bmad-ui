@@ -83,6 +83,19 @@ export interface Initiative {
 export interface TrackerConfig {
   store: string
   repo?: string
+  labels: TrackerLabels
+}
+
+/** Label dello store GitHub: `[tickets.types]` e `[tickets.status]` (done e dropped sono lo stato chiuso, non label). */
+export interface TrackerLabels {
+  types: Record<string, string>
+  status: { backlog: string; 'in-progress': string; review: string }
+}
+
+/** Default dello starter BMAD 7 (`bmad-agent-po/config/github-ticketing.toml`). */
+export const DEFAULT_LABELS: TrackerLabels = {
+  types: { program: '', initiative: 'milestone', epic: 'epic', story: 'story', spike: 'spike', bug: 'bug' },
+  status: { backlog: 'backlog', 'in-progress': 'in-progress', review: 'review' },
 }
 
 export interface MemlogEntry {
@@ -414,7 +427,18 @@ export function buildProject({ files, texts }: BuildInput): Project {
 function readTracker(text: string | undefined, warn: (s: string) => void): TrackerConfig {
   const t = (readToml(text, warn, '_bmad/custom/ticketing-store-config.toml').tickets ?? {}) as Record<string, unknown>
   const repo = str(t.repo)?.trim()
-  return { store: str(t.store)?.trim() || 'repo', ...(repo ? { repo } : {}) }
+  const strings = (v: unknown) =>
+    Object.fromEntries(Object.entries((v ?? {}) as Record<string, unknown>).flatMap(([k, x]) => (typeof x === 'string' ? [[k, x.trim()]] : [])))
+  const status = strings(t.status)
+  const labels: TrackerLabels = {
+    types: { ...DEFAULT_LABELS.types, ...strings(t.types) },
+    status: {
+      backlog: status.backlog || DEFAULT_LABELS.status.backlog,
+      'in-progress': status['in-progress'] || DEFAULT_LABELS.status['in-progress'],
+      review: status.review || DEFAULT_LABELS.status.review,
+    },
+  }
+  return { store: str(t.store)?.trim() || 'repo', ...(repo ? { repo } : {}), labels }
 }
 
 export function epicProgress(e: Epic) {

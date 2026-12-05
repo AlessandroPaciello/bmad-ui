@@ -60,7 +60,7 @@ describe.skipIf(!root)('repo reale', () => {
     it('P3: campi tracker e store', () => {
       expect(epic(DS).trackerId).toBe('76')
       expect(p.initiatives[0]).toMatchObject({ trackerId: '1', remote: 'https://github.com/AlessandroPaciello/page-builder/milestone/1' })
-      expect(p.tracker).toEqual({ store: 'github', repo: 'AlessandroPaciello/page-builder' })
+      expect(p.tracker).toMatchObject({ store: 'github', repo: 'AlessandroPaciello/page-builder' })
     })
 
     it('P4: criteri, task, verification e scenari', () => {
