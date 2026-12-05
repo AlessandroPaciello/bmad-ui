@@ -12,6 +12,7 @@ import { Agents } from './views/Agents'
 import { Files } from './views/Files'
 import { TicketView } from './views/TicketView'
 import { Issues } from './views/Issues'
+import { Specs } from './views/Specs'
 import { Search } from './components/Search'
 
 export function App() {
@@ -25,6 +26,7 @@ export function App() {
             <Route path="tree" element={<TreeView />} />
             <Route path="board" element={<Board />} />
             <Route path="trace" element={<Traceability />} />
+            <Route path="specs" element={<Specs />} />
             <Route path="graph" element={<Graph />} />
             <Route path="timeline" element={<Timeline />} />
             <Route path="agents" element={<Agents />} />
@@ -57,6 +59,7 @@ const NAV = [
   ['tree', 'Struttura', '☷'],
   ['board', 'Kanban', '▦'],
   ['trace', 'Tracciabilità', '⊞'],
+  ['specs', 'Specifiche', '§'],
   ['graph', 'Dipendenze', '⇢'],
   ['timeline', 'Decisioni', '◷'],
   ['agents', 'Agenti & skill', '☺'],
