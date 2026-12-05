@@ -86,3 +86,13 @@ export function PageHeader({ title, subtitle, children }: { title: ReactNode; su
     </header>
   )
 }
+
+export function Stat({ label, value, sub, tone }: { label: string; value: string | number; sub?: string; tone?: string }) {
+  return (
+    <div className="stat">
+      <div className="muted small">{label}</div>
+      <div className={`stat-value ${tone ? `tone-${tone}` : ''}`}>{value}</div>
+      {sub && <div className="muted small">{sub}</div>}
+    </div>
+  )
+}

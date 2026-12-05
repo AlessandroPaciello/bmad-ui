@@ -310,3 +310,13 @@ th { font-weight: 600; background: var(--panel-2); position: sticky; top: 0; }
 .issue-chip:hover { border-color: var(--accent); text-decoration: none; }
 .drift-issues { display: inline-flex; gap: .25rem; flex-wrap: wrap; }
 .nav-count { margin-left: auto; font-size: .7rem; font-weight: 700; color: var(--warning); border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent); border-radius: 999px; padding: 0 .4rem; }
+.milestone .progress-wrap { margin-top: .4rem; }
+.drift-card { padding-top: .25rem; padding-bottom: .25rem; }
+.drift-row { padding: .7rem 0; border-top: 1px solid var(--border); }
+.drift-row:first-child { border-top: 0; }
+.drift-list { display: grid; gap: .35rem; margin: .45rem 0 0; }
+.drift-item { display: grid; grid-template-columns: 7.5rem 1fr; gap: .6rem; }
+.drift-item dt { font-weight: 600; font-size: .85rem; }
+.drift-item dd { margin: 0; display: grid; gap: .05rem; }
+.drift-values { font-family: var(--mono); font-size: .8rem; display: inline-flex; gap: .3rem; align-items: center; flex-wrap: wrap; }
+@media (max-width: 640px) { .drift-item { grid-template-columns: 1fr; gap: .1rem; } }
