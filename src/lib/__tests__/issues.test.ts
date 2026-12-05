@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { fetchIssues, IssuesError } from '../issues'
+import { boardState, fetchIssues, IssuesError, localState, type GhIssue } from '../issues'
+import { DEFAULT_LABELS } from '../model'
+import { build } from './helpers'
 
 const TOKEN = 'github_pat_SEGRETO123'
 const target = { owner: 'o', repo: 'r' }
@@ -98,5 +100,39 @@ describe('G1 — fetchIssues', () => {
       expect((await fail(json({ message: 'API rate limit exceeded' }, 403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1800000000' }))).e.code).toBe('rate-limit')
       expect((await fail(json({ errors: [{ type: 'RATE_LIMITED', message: 'API rate limit exceeded' }] }))).e.code).toBe('rate-limit')
     })
+  })
+})
+
+describe('G2 — stati', () => {
+  const issue = (state: GhIssue['state'], labels: string[] = [], stateReason?: GhIssue['stateReason']): GhIssue => ({
+    number: 1, title: 't', url: 'u', state, labels, blockedBy: [], assignees: [], updatedAt: '', ...(stateReason ? { stateReason } : {}),
+  })
+
+  it('stato GitHub della issue', () => {
+    expect(boardState(issue('CLOSED', [], 'NOT_PLANNED'), DEFAULT_LABELS)).toBe('dropped')
+    expect(boardState(issue('CLOSED', [], 'DUPLICATE'), DEFAULT_LABELS)).toBe('dropped')
+    expect(boardState(issue('CLOSED', ['in-progress'], 'COMPLETED'), DEFAULT_LABELS)).toBe('done')
+    expect(boardState(issue('CLOSED'), DEFAULT_LABELS)).toBe('done')
+    expect(boardState(issue('OPEN', ['story', 'in-progress']), DEFAULT_LABELS)).toBe('in-progress')
+    expect(boardState(issue('OPEN', ['review']), DEFAULT_LABELS)).toBe('review')
+    expect(boardState(issue('OPEN', ['story']), DEFAULT_LABELS)).toBe('backlog')
+  })
+
+  it('label ridefinite nel config del progetto', () => {
+    const p = build({ '_bmad/custom/ticketing-store-config.toml': `[tickets]\nstore = "github"\n\n[tickets.status]\nreview = "in-review"\n\n[tickets.types]\nstory = "user-story"\n` })
+    expect(p.tracker.labels.status.review).toBe('in-review')
+    expect(p.tracker.labels.status.backlog).toBe('backlog')
+    expect(p.tracker.labels.types.story).toBe('user-story')
+    expect(p.tracker.labels.types.epic).toBe('epic')
+    expect(boardState(issue('OPEN', ['in-review']), p.tracker.labels)).toBe('review')
+    expect(boardState(issue('OPEN', ['review']), p.tracker.labels)).toBe('backlog')
+  })
+
+  it('stato locale secondo STATE_OF di BMAD', () => {
+    const cases: [string | undefined, string][] = [
+      [undefined, 'backlog'], ['draft', 'backlog'], ['ready-for-dev', 'backlog'], ['in-progress', 'in-progress'],
+      ['blocked', 'in-progress'], ['in-review', 'review'], ['built', 'review'], ['done', 'done'], ['dropped', 'dropped'],
+    ]
+    for (const [raw, state] of cases) expect([raw, localState(raw)]).toEqual([raw, state])
   })
 })
