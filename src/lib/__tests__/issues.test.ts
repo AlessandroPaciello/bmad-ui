@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardState, DRIFT_INFO, driftCounts, driftRows, fetchIssues, filterIssues, issueOwners, IssuesError, localState, matchIssues, type GhIssue } from '../issues'
+import { boardState, DRIFT_INFO, driftCounts, driftRows, fetchIssues, filterIssues, issueOwners, IssuesError, localState, matchIssues, statusSources, type GhIssue } from '../issues'
 import { DEFAULT_LABELS } from '../model'
 import { build } from './helpers'
 
@@ -319,5 +319,32 @@ describe('presentazione', () => {
     expect(n({ state: 'done' })).toEqual([80, 30])
     expect(n({ matched: 'unmatched' })).toEqual([30])
     expect(n({ matched: 'matched', state: 'in-progress' })).toEqual([9])
+  })
+})
+
+describe('stato da tutte le fonti', () => {
+  const p = project({
+    [`${EA}/tickets/story-uno.md`]: `---\nid: 1\ntype: story\ntitle: Uno\nstatus: in-progress\ntracker_id: "9"\ntracker_status: backlog\n---\n`,
+    [`${EA}/tickets/story-uno-plan.md`]: `---\nticket: 1\nstatus: built\n---\n`,
+  })
+  const r = matchIssues(p, [gh(9, { labels: ['story', 'review'] })])
+  const t1 = p.tickets.get('epic-a#1')!
+
+  it('plan, story, mirror e GitHub, con la fonte effettiva', () => {
+    expect(statusSources(t1, r.tickets.get(t1.key))).toEqual([
+      { source: 'plan', raw: 'built', group: 'review', effective: true },
+      { source: 'story', raw: 'in-progress', group: 'in-progress', effective: false },
+      { source: 'mirror', raw: 'backlog', group: 'backlog', effective: false },
+      { source: 'github', raw: 'review', group: 'review', effective: false },
+    ])
+  })
+
+  it('senza plan è effettiva la story; senza issue niente GitHub', () => {
+    const p2 = project({ [`${EA}/tickets/story-uno.md`]: `---\nid: 1\ntype: story\ntitle: Uno\nstatus: done\n---\n` })
+    expect(statusSources(p2.tickets.get('epic-a#1')!)).toEqual([{ source: 'story', raw: 'done', group: 'done', effective: true }])
+  })
+
+  it('nessuna fonte', () => {
+    expect(statusSources(p.tickets.get('epic-a#2')!)).toEqual([])
   })
 })

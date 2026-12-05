@@ -1,7 +1,7 @@
 // Issue GitHub del progetto (store `github` di BMAD 7): lettura via GraphQL e confronto con i file.
 // Si leggono solo metadati, mai il corpo delle issue. Riferimento: bmad-agent-po/config/github-ticketing.toml.
 import type { Epic, Project, Ticket, TrackerLabels } from './model'
-import { normalizeStatus } from './status'
+import { normalizeStatus, type StatusGroup } from './status'
 
 /** Stati della board di BMAD 7 (`STATES` di tickets.py). */
 export type BoardState = 'backlog' | 'in-progress' | 'review' | 'done' | 'dropped'
@@ -357,4 +357,23 @@ export function filterIssues(report: IssueReport, labels: TrackerLabels, f: Issu
     .filter((i) => !f.state || boardState(i, labels) === f.state)
     .filter((i) => !f.matched || f.matched === 'all' || (f.matched === 'matched') === owners.has(i.number))
     .sort((a, b) => b.number - a.number)
+}
+
+export interface StatusSource {
+  source: 'plan' | 'story' | 'mirror' | 'github'
+  raw: string
+  group: StatusGroup
+  /** La fonte da cui l'app prende lo stato del ticket */
+  effective: boolean
+}
+
+/** Stato del ticket secondo ogni fonte presente: plan, story, tracker_status (mirror) e issue GitHub. */
+export function statusSources(t: Ticket, match?: IssueMatch): StatusSource[] {
+  const local: [StatusSource['source'], string | undefined][] = [['plan', t.planStatus], ['story', t.fileStatus], ['mirror', t.trackerStatus]]
+  const out: StatusSource[] = []
+  for (const [source, raw] of local) {
+    if (raw) out.push({ source, raw, group: normalizeStatus(raw), effective: !out.length })
+  }
+  if (match) out.push({ source: 'github', raw: match.state, group: match.state, effective: false })
+  return out
 }
