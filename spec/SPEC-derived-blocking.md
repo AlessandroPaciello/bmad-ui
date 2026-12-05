@@ -75,7 +75,7 @@ Come nei moduli precedenti. File: `src/lib/blocking.ts`, `src/lib/graph.ts` (lay
 - D1–D5 implementati; `blocking` e `graph` testati; test esistenti invariati; build verde.
 - Su page-builder il Kanban mostra **2 bloccati**: #32 (aspetta #41) e #38 (aspetta #32, #41, #42, #43), con i link; *Fatto* parte compressa (46).
 - La pagina di #32 elenca le dipendenze aperte e l'avviso *In attesa*; #38 idem.
-- Il grafo unico si apre e contiene tutti i ticket con le frecce; una fixture con dipendenza cross-epic la disegna.
+- Il grafo unico si apre con i ticket che hanno dipendenze e le loro frecce (gli altri stanno nel dettaglio "Senza dipendenze"); una fixture con dipendenza cross-epic la disegna.
 
 ## Out of Scope (Deferred)
 
