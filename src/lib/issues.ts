@@ -1,6 +1,6 @@
 // Issue GitHub del progetto (store `github` di BMAD 7): lettura via GraphQL e confronto con i file.
 // Si leggono solo metadati, mai il corpo delle issue. Riferimento: bmad-agent-po/config/github-ticketing.toml.
-import type { TrackerLabels } from './model'
+import type { Project, TrackerLabels } from './model'
 import { normalizeStatus } from './status'
 
 /** Stati della board di BMAD 7 (`STATES` di tickets.py). */
@@ -154,4 +154,82 @@ export function boardState(issue: GhIssue, labels: TrackerLabels): BoardState {
 export function localState(planStatus: string | undefined): BoardState {
   const g = normalizeStatus(planStatus)
   return g === 'ready' ? 'backlog' : g === 'blocked' ? 'in-progress' : g
+}
+
+/** Differenza tra file e GitHub su un ticket o un epic. */
+export interface Drift {
+  kind: 'status' | 'mirror' | 'parent' | 'milestone' | 'blockedBy' | 'hitl' | 'risk'
+  local: string
+  github: string
+}
+
+export interface IssueMatch {
+  issue: GhIssue
+  /** Stato della board su GitHub */
+  state: BoardState
+  drifts: Drift[]
+}
+
+export interface IssueReport {
+  issues: GhIssue[]
+  byNumber: Map<number, GhIssue>
+  /** Per chiave di ticket `<epic>#<id>` */
+  tickets: Map<string, IssueMatch>
+  /** Per slug di epic */
+  epics: Map<string, IssueMatch>
+  /** Milestone dell'initiative (per slug), come la riportano le sue issue */
+  milestones: Map<string, { number: number; title: string }>
+  /** `tracker_id` locali senza issue nel repository */
+  missing: { kind: 'ticket' | 'epic'; key: string; trackerId: string }[]
+  /** Issue BMAD (label di tipo o milestone di un'initiative) senza file locale */
+  unadopted: GhIssue[]
+  /** Ticket senza `tracker_id` */
+  unpublished: number
+  /** Totale delle differenze di ticket ed epic */
+  driftCount: number
+}
+
+const issueNo = (trackerId: string | undefined) => (trackerId && /^\d+$/.test(trackerId.trim()) ? Number(trackerId) : undefined)
+
+/** Abbina le issue a ticket ed epic per `tracker_id` e l'initiative alla milestone. */
+export function matchIssues(project: Project, issues: GhIssue[]): IssueReport {
+  const { labels } = project.tracker
+  const byNumber = new Map(issues.map((i) => [i.number, i]))
+  const tickets = new Map<string, IssueMatch>()
+  const epics = new Map<string, IssueMatch>()
+  const milestones = new Map<string, { number: number; title: string }>()
+  const missing: IssueReport['missing'] = []
+  const adopted = new Set<number>()
+  let unpublished = 0
+
+  const link = (trackerId: string | undefined, kind: 'ticket' | 'epic', key: string, into: Map<string, IssueMatch>) => {
+    const n = issueNo(trackerId)
+    if (n === undefined) return
+    const issue = byNumber.get(n)
+    if (!issue) return void missing.push({ kind, key, trackerId: trackerId! })
+    adopted.add(n)
+    into.set(key, { issue, state: boardState(issue, labels), drifts: [] })
+  }
+
+  for (const i of project.initiatives) {
+    const m = issueNo(i.trackerId)
+    const ms = m === undefined ? undefined : issues.find((x) => x.milestone?.number === m)?.milestone
+    if (ms) milestones.set(i.slug, ms)
+    for (const e of i.epics) {
+      link(e.trackerId, 'epic', e.slug, epics)
+      for (const t of e.tickets) {
+        if (!t.trackerId) unpublished++
+        link(t.trackerId, 'ticket', t.key, tickets)
+      }
+    }
+  }
+
+  const typeLabels = new Set(Object.entries(labels.types).filter(([k, v]) => v && k !== 'initiative' && k !== 'program').map(([, v]) => v))
+  const milestoneNos = new Set(project.initiatives.map((i) => issueNo(i.trackerId)).filter((n) => n !== undefined))
+  const unadopted = issues.filter(
+    (x) => !adopted.has(x.number) && (x.labels.some((l) => typeLabels.has(l)) || (x.milestone && milestoneNos.has(x.milestone.number))),
+  )
+
+  const driftCount = [...tickets.values(), ...epics.values()].reduce((n, m) => n + m.drifts.length, 0)
+  return { issues, byNumber, tickets, epics, milestones, missing, unadopted, unpublished, driftCount }
 }

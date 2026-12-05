@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardState, fetchIssues, IssuesError, localState, type GhIssue } from '../issues'
+import { boardState, fetchIssues, IssuesError, localState, matchIssues, type GhIssue } from '../issues'
 import { DEFAULT_LABELS } from '../model'
 import { build } from './helpers'
 
@@ -134,5 +134,54 @@ describe('G2 — stati', () => {
       ['blocked', 'in-progress'], ['in-review', 'review'], ['built', 'review'], ['done', 'done'], ['dropped', 'dropped'],
     ]
     for (const [raw, state] of cases) expect([raw, localState(raw)]).toEqual([raw, state])
+  })
+})
+
+const O = '_bmad-output/initiative-x'
+const T = `${O}/tickets`
+const EA = `${T}/epic-a`
+
+/** Initiative su milestone 1, epic A su #76, ticket 1 su #9, ticket 2 su #10 (assente), ticket 3 non pubblicato. */
+const project = (extra: Record<string, string> = {}) =>
+  build({
+    '_bmad/custom/ticketing-store-config.toml': `[tickets]\nstore = "github"\n`,
+    [`${O}/initiative-x.md`]: `---\ntype: initiative\ntitle: X\ntracker_id: "1"\n---\n`,
+    [`${T}/tickets.toml`]: `[[epic]]\nid = 1\nslug = "epic-a"\ntitle = "A"\n`,
+    [`${EA}/epic-a.md`]: `---\ntype: epic\ntitle: A\nparent: initiative-x\ntracker_id: "76"\n---\n`,
+    [`${EA}/tickets/tickets.toml`]: `[[entry]]\nid = 1\ntitle = "Uno"\n\n[[entry]]\nid = 2\ntitle = "Due"\n\n[[entry]]\nid = 3\ntitle = "Tre"\n`,
+    [`${EA}/tickets/story-uno.md`]: `---\nid: 1\ntype: story\ntitle: Uno\ntracker_id: "9"\n---\n`,
+    [`${EA}/tickets/story-due.md`]: `---\nid: 2\ntype: story\ntitle: Due\ntracker_id: "10"\n---\n`,
+    ...extra,
+  })
+
+const gh = (number: number, extra: Partial<GhIssue> = {}): GhIssue => ({
+  number, title: `#${number}`, url: `https://github.com/o/r/issues/${number}`, state: 'OPEN', labels: [], blockedBy: [], assignees: [], updatedAt: '', ...extra,
+})
+
+describe('G3 — abbinamento', () => {
+  const issues = [
+    gh(76, { labels: ['epic', 'in-progress'], milestone: { number: 1, title: 'X' } }),
+    gh(9, { labels: ['story', 'backlog'], parent: 76, milestone: { number: 1, title: 'X' } }),
+    gh(50, { labels: ['story'] }),
+    gh(51, { milestone: { number: 1, title: 'X' } }),
+    gh(52),
+    gh(53, { labels: ['question'] }),
+  ]
+  const r = matchIssues(project(), issues)
+
+  it('ticket, epic e milestone abbinati', () => {
+    expect(r.tickets.get('epic-a#1')?.issue.number).toBe(9)
+    expect(r.epics.get('epic-a')?.issue.number).toBe(76)
+    expect(r.milestones.get('initiative-x')).toEqual({ number: 1, title: 'X' })
+    expect(r.byNumber.get(52)?.number).toBe(52)
+  })
+
+  it('non adottate: label di tipo BMAD o milestone di un\'initiative', () => {
+    expect(r.unadopted.map((i) => i.number)).toEqual([50, 51])
+  })
+
+  it('mancanti e non pubblicati', () => {
+    expect(r.missing).toEqual([{ kind: 'ticket', key: 'epic-a#2', trackerId: '10' }])
+    expect(r.unpublished).toBe(1)
   })
 })
