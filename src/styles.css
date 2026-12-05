@@ -102,6 +102,8 @@ input, select { border: 1px solid var(--border); background: var(--panel); borde
 
 .page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
 .page-header p { margin: 0; }
+.issues-line { margin: -.75rem 0 1.25rem; }
+.callout.issues-line { margin-top: -.5rem; }
 .page-actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .section-title { margin-top: 1.5rem; }
 

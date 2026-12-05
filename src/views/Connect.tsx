@@ -43,7 +43,7 @@ export function Connect() {
             <input type="password" value={tok} onChange={(e) => setTok(e.target.value)} placeholder="github_pat_…" autoComplete="off" />
           </label>
           <p className="muted small">
-            Basta un token <em>fine-grained</em> con permesso <strong>Contents: read-only</strong> sul solo repository. Resta nel browser e viene inviato solo ad api.github.com.
+            Basta un token <em>fine-grained</em> sul solo repository con permessi <strong>Contents: read-only</strong> e, per vedere le issue GitHub dei progetti che le usano, <strong>Issues: read-only</strong>. Resta nel browser e viene inviato solo ad api.github.com.
           </p>
           <label className="check">
             <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Ricorda su questo dispositivo (altrimenti solo per questa scheda)

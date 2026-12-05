@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
 import { GitHubSource, type RepoTarget, type ResolvedRepo } from './lib/github'
 import { buildProject, isTextForIndex, type Project } from './lib/model'
+import { fetchIssues, IssuesError, matchIssues, type IssueReport } from './lib/issues'
 
 type LoadState =
   | { kind: 'idle' }
@@ -8,8 +9,18 @@ type LoadState =
   | { kind: 'error'; message: string }
   | { kind: 'ready' }
 
+/** Issue GitHub: lette solo se lo store dei ticket è GitHub e c'è un token. Non bloccano mai il resto dell'app. */
+export type IssuesState =
+  | { kind: 'idle' }
+  | { kind: 'off'; store: string }
+  | { kind: 'no-token' }
+  | { kind: 'loading' }
+  | { kind: 'ready'; report: IssueReport; repo: string; fetchedAt: Date; truncated: boolean }
+  | { kind: 'error'; message: string }
+
 interface Ctx {
   state: LoadState
+  issues: IssuesState
   project?: Project
   repo?: ResolvedRepo
   source?: GitHubSource
@@ -40,6 +51,23 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   const [source, setSource] = useState<GitHubSource>()
   const [{ token, remember }, setTok] = useState(readToken)
   const loadId = useRef(0)
+  const [issues, setIssues] = useState<IssuesState>({ kind: 'idle' })
+  const issuesId = useRef(0)
+
+  const loadIssues = useCallback(async (p: Project, r: ResolvedRepo, tok: string) => {
+    const id = ++issuesId.current
+    if (p.tracker.store !== 'github') return setIssues({ kind: 'off', store: p.tracker.store })
+    if (!tok) return setIssues({ kind: 'no-token' })
+    const [owner, name] = p.tracker.repo?.split('/') ?? [r.owner, r.repo]
+    if (!owner || !name) return setIssues({ kind: 'error', message: `Repository delle issue non valido: "${p.tracker.repo}"` })
+    setIssues({ kind: 'loading' })
+    try {
+      const res = await fetchIssues({ owner, repo: name }, tok)
+      if (id === issuesId.current) setIssues({ kind: 'ready', report: matchIssues(p, res.issues), repo: `${owner}/${name}`, fetchedAt: new Date(), truncated: res.truncated })
+    } catch (e) {
+      if (id === issuesId.current) setIssues({ kind: 'error', message: e instanceof IssuesError || e instanceof Error ? e.message : String(e) })
+    }
+  }, [])
 
   const setToken = useCallback((t: string, rem: boolean) => {
     localStorage.removeItem(TOKEN_KEY)
@@ -50,7 +78,11 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
 
   const load = useCallback(
     async (target: RepoTarget, opts?: { force?: boolean }) => {
-      if (!opts?.force && state.kind === 'ready' && sameTarget(repo, target)) return repo
+      if (!opts?.force && state.kind === 'ready' && sameTarget(repo, target)) {
+        // Il token può essere arrivato dopo il primo caricamento (schermata di connessione): rileggi solo le issue.
+        if (project && issues.kind === 'no-token' && token) loadIssues(project, repo!, token)
+        return repo
+      }
       const id = ++loadId.current
       const src = new GitHubSource(target, token || undefined)
       try {
@@ -76,17 +108,18 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
         setRepo(r)
         setSource(src)
         setState({ kind: 'ready' })
+        loadIssues(p, r, token)
         localStorage.setItem('bmad-ui.last', `${r.owner}/${r.repo}@${r.ref}`)
         return r
       } catch (e) {
         if (id === loadId.current) setState({ kind: 'error', message: e instanceof Error ? e.message : String(e) })
       }
     },
-    [state.kind, repo, token],
+    [state.kind, repo, token, project, issues.kind, loadIssues],
   )
 
   return (
-    <ProjectCtx.Provider value={{ state, project, repo, source, load, token, setToken, rememberToken: remember }}>
+    <ProjectCtx.Provider value={{ state, issues, project, repo, source, load, token, setToken, rememberToken: remember }}>
       {children}
     </ProjectCtx.Provider>
   )

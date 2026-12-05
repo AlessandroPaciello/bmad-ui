@@ -76,12 +76,12 @@ Comandi: `npm test` · `BMAD_REPO=<clone di page-builder> GITHUB_TOKEN=<token> n
 **Descrizione:** `IssuesState` in `state.tsx` (idle, off, no-token, loading, ready, error), caricato dopo il progetto e da "Ricarica"; riga in Panoramica; *Issues: read* nel testo della schermata di connessione.
 
 **Criteri di accettazione:**
-- [ ] Store non GitHub → `off`, nessuna richiesta; senza token → `no-token`, nessuna richiesta
-- [ ] Un errore delle issue compare in Panoramica e non blocca le altre viste
-- [ ] Con token: `N issue · M differenze`
+- [x] Store non GitHub → `off`, nessuna richiesta; senza token → `no-token`, nessuna richiesta
+- [x] Un errore delle issue compare in Panoramica e non blocca le altre viste
+- [x] Con token: `N issue · M differenze`
 
 **Verifica:** `npm run build` · browser senza token; con token verifica dell'utente · **Dipendenze:** Task 5 · **File:** `src/state.tsx`, `src/views/Overview.tsx`, `src/views/Connect.tsx` · **Dimensione:** M
 
 ## Checkpoint C
 
-- [ ] Success Criteria della spec · browser · review
+- [x] Success Criteria della spec · browser · review

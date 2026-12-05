@@ -41,13 +41,15 @@ Esito su page-builder: 6 differenze, tutte reali — #102 rischio (toml low, Git
 
 ### Phase 3: Integrazione
 
-- [ ] Task 6: Stato delle issue in `state.tsx`, riga in Panoramica, permesso nella schermata di connessione (G5)
+- [x] Task 6: Stato delle issue in `state.tsx`, riga in Panoramica, permesso nella schermata di connessione (G5)
 
 ### Checkpoint C (fine modulo)
 
-- [ ] Success Criteria della spec
-- [ ] Browser: Panoramica senza token (messaggio) e con token (conteggio)
-- [ ] Review con `code-review-and-quality`
+- [x] Success Criteria della spec
+- [x] Browser: Panoramica senza token (messaggio, nessuna richiesta GraphQL) — con token: verifica dell'utente
+- [x] Review con `code-review-and-quality`
+
+Esito della review: 6 mutazioni su 6 rilevate dai test di `issues.ts`. `state.tsx` non ha test unitari (il progetto non ha test React): verificato nel browser senza token. Note: un `repo` nel config scritto come URL invece di `owner/repo` dà "repository non trovato"; in Panoramica la lista "Prossimi nell'ordine di build" comprime i titoli lunghi (difetto preesistente, da sistemare con `derived-blocking`).
 
 Dettaglio: [todo.md](./todo.md).
 
