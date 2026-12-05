@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 import { buildProject, isTextForIndex, type FileEntry, type Project } from '../model'
-import { fetchIssues } from '../issues'
+import { fetchIssues, matchIssues } from '../issues'
 
 const root = process.env.BMAD_REPO
 
@@ -109,5 +109,23 @@ describe.skipIf(!process.env.GITHUB_TOKEN)('issue di page-builder dal vivo', () 
     expect(byNo.get(128)!.labels).toContain('in-progress')
     expect(byNo.get(91)!.blockedBy).toHaveLength(3)
     expect(byNo.get(76)!.labels).toContain('epic')
+  })
+
+  it.skipIf(!root)('G3/G4: abbinamento e differenze', async () => {
+    const p = load()
+    const { issues } = await fetchIssues({ owner: 'AlessandroPaciello', repo: 'page-builder' }, process.env.GITHUB_TOKEN)
+    const r = matchIssues(p, issues)
+    const all = [...r.tickets.entries(), ...r.epics.entries()].flatMap(([k, m]) => m.drifts.map((d) => `#${m.issue.number} ${k} ${d.kind}: ${d.local} | ${d.github}`))
+    console.log('differenze:', all, 'non adottate:', r.unadopted.map((i) => i.number), 'mancanti:', r.missing, 'non pubblicati:', r.unpublished)
+    const t41 = r.tickets.get('epic-design-system-token-e-componenti-da-penpot#41')!
+    expect(t41.issue.number).toBe(128)
+    expect(t41.drifts).toEqual(expect.arrayContaining([
+      { kind: 'status', local: 'backlog', github: 'in-progress' },
+      { kind: 'mirror', local: 'backlog', github: 'in-progress' },
+    ]))
+    expect(r.epics.get('epic-design-system-token-e-componenti-da-penpot')!.issue.number).toBe(76)
+    expect(r.milestones.get('initiative-page-builder')?.number).toBe(1)
+    expect(r.unadopted).toEqual([])
+    expect(r.missing).toEqual([])
   })
 })

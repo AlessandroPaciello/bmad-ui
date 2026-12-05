@@ -230,6 +230,43 @@ export function matchIssues(project: Project, issues: GhIssue[]): IssueReport {
     (x) => !adopted.has(x.number) && (x.labels.some((l) => typeLabels.has(l)) || (x.milestone && milestoneNos.has(x.milestone.number))),
   )
 
+  for (const i of project.initiatives) {
+    const ms = issueNo(i.trackerId)
+    const milestoneDrift = (issue: GhIssue): Drift[] =>
+      ms !== undefined && issue.milestone?.number !== ms ? [{ kind: 'milestone', local: String(ms), github: issue.milestone ? String(issue.milestone.number) : '—' }] : []
+    for (const e of i.epics) {
+      const em = epics.get(e.slug)
+      if (em) {
+        const local = localState(e.rawStatus)
+        if (local !== em.state) em.drifts.push({ kind: 'status', local, github: em.state })
+        em.drifts.push(...milestoneDrift(em.issue))
+      }
+      const parent = issueNo(e.trackerId)
+      for (const t of e.tickets) {
+        const m = tickets.get(t.key)
+        if (!m) continue
+        const d = m.drifts
+        const { issue, state } = m
+        const local = localState(t.planStatus)
+        if (local !== state) d.push({ kind: 'status', local, github: state })
+        if (t.trackerStatus && t.trackerStatus !== state) d.push({ kind: 'mirror', local: t.trackerStatus, github: state })
+        if (parent !== undefined && issue.parent !== parent) d.push({ kind: 'parent', local: `#${parent}`, github: issue.parent ? `#${issue.parent}` : '—' })
+        d.push(...milestoneDrift(issue))
+        const blockers = t.deps
+          .map((dep) => issueNo(dep.kind === 'ticket' ? project.tickets.get(dep.key)?.trackerId : dep.kind === 'epic' ? i.epics.find((x) => x.slug === dep.slug)?.trackerId : undefined))
+          .filter((n): n is number => n !== undefined)
+        const a = numbers(blockers), b = numbers(issue.blockedBy)
+        if (a !== b) d.push({ kind: 'blockedBy', local: a, github: b })
+        const hitl = issue.labels.includes('hitl')
+        if (t.hitl !== hitl) d.push({ kind: 'hitl', local: String(t.hitl), github: String(hitl) })
+        const risk = issue.labels.find((l) => l.startsWith('risk:'))?.slice(5)
+        if (risk !== undefined && risk !== t.risk) d.push({ kind: 'risk', local: t.risk ?? '—', github: risk })
+      }
+    }
+  }
+
   const driftCount = [...tickets.values(), ...epics.values()].reduce((n, m) => n + m.drifts.length, 0)
   return { issues, byNumber, tickets, epics, milestones, missing, unadopted, unpublished, driftCount }
 }
+
+const numbers = (ns: number[]) => [...new Set(ns)].sort((a, b) => a - b).map((n) => `#${n}`).join(', ') || '—'
