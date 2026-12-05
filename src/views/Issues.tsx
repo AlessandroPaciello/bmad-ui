@@ -5,6 +5,8 @@ import { PageHeader, useBase } from '../components/ui'
 import { IssuesNotice } from '../components/IssuesNotice'
 import { Summary } from './issues/Summary'
 import { DriftsTab } from './issues/DriftsTab'
+import { FixTab } from './issues/FixTab'
+import { AllIssuesTab } from './issues/AllIssuesTab'
 
 type Tab = 'drifts' | 'fix' | 'all'
 
@@ -41,6 +43,8 @@ export function Issues() {
           {current === 'drifts' && (
             <DriftsTab project={project} report={issues.report} repo={issues.repo} base={base} ticket={ticket} onClearTicket={() => setParams({})} />
           )}
+          {current === 'fix' && <FixTab project={project} report={issues.report} repo={issues.repo} base={base} />}
+          {current === 'all' && <AllIssuesTab project={project} report={issues.report} repo={issues.repo} base={base} />}
         </>
       )}
     </>

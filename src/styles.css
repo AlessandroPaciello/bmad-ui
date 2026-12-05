@@ -320,3 +320,7 @@ th { font-weight: 600; background: var(--panel-2); position: sticky; top: 0; }
 .drift-item dd { margin: 0; display: grid; gap: .05rem; }
 .drift-values { font-family: var(--mono); font-size: .8rem; display: inline-flex; gap: .3rem; align-items: center; flex-wrap: wrap; }
 @media (max-width: 640px) { .drift-item { grid-template-columns: 1fr; gap: .1rem; } }
+.plain-list { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .4rem; }
+.issues-table td, .issues-table th { vertical-align: top; }
+.issues-table td:nth-child(6), .issues-table td:nth-child(7) { white-space: nowrap; }
+.issues-table td .issue-chip + .issue-chip { margin-left: .25rem; }

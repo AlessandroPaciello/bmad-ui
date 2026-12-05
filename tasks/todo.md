@@ -46,8 +46,8 @@ Comandi: `npm test` · `npm run build`
 **Descrizione:** Liste di non adottate e `tracker_id` senza issue con messaggi vuoti; tabella di tutte le issue con filtri (testo, stato, abbinate) e link al ticket/epic abbinato.
 
 **Criteri di accettazione:**
-- [ ] Tabella con intestazioni e `overflow-x` su schermi stretti
-- [ ] Messaggi vuoti distinti per le due liste
+- [x] Tabella con intestazioni e `overflow-x` su schermi stretti
+- [x] Messaggi vuoti distinti per le due liste
 
 **Verifica:** `npm run build` · **Dipendenze:** Task 3 · **File:** `src/views/Issues.tsx`, `src/styles.css` · **Dimensione:** S
 
