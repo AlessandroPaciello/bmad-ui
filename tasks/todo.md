@@ -9,9 +9,9 @@ Comandi: `npm test` · `npm run build`
 **Descrizione:** In `src/lib/issues.ts`: `DRIFT_INFO` (etichetta e spiegazione per ogni tipo), `driftRows` (ticket ed epic con differenze in ordine di build, con epic di appartenenza; filtri tipo/epic/ticket), `filterIssues` (testo su titolo o numero, stato GitHub, abbinate/non abbinate; ordine per numero decrescente) e `driftCounts` per i chip dei filtri.
 
 **Criteri di accettazione:**
-- [ ] Fixture con differenze su più epic: righe in ordine di build, epic prima dei suoi ticket
-- [ ] Filtri combinati (tipo + epic, ticket singolo) e conteggi per tipo
-- [ ] `filterIssues`: testo su numero e titolo senza maiuscole, stato, abbinate
+- [x] Fixture con differenze su più epic: righe in ordine di build, epic prima dei suoi ticket
+- [x] Filtri combinati (tipo + epic, ticket singolo) e conteggi per tipo
+- [x] `filterIssues`: testo su numero e titolo senza maiuscole, stato, abbinate
 
 **Verifica:** `npm test` · **Dipendenze:** nessuna · **File:** `src/lib/issues.ts`, `src/lib/__tests__/issues.test.ts` · **Dimensione:** S
 

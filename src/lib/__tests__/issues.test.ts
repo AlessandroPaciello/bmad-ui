@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardState, fetchIssues, IssuesError, localState, matchIssues, type GhIssue } from '../issues'
+import { boardState, DRIFT_INFO, driftCounts, driftRows, fetchIssues, filterIssues, issueOwners, IssuesError, localState, matchIssues, type GhIssue } from '../issues'
 import { DEFAULT_LABELS } from '../model'
 import { build } from './helpers'
 
@@ -253,5 +253,71 @@ describe('G4 — differenze', () => {
       { kind: 'milestone', local: '1', github: '—' },
     ])
     expect(r.driftCount).toBe(2)
+  })
+})
+
+describe('presentazione', () => {
+  const ms = { number: 1, title: 'X' }
+  const EB = `${T}/epic-b`
+  // Due epic: A (#76) con ticket 1 (#9) e 2 (#10), B (#80) con ticket 1 (#20). Differenze su epic B, ticket A#2, A#1, B#1.
+  const p = project({
+    [`${T}/tickets.toml`]: `[[epic]]\nid = 1\nslug = "epic-a"\ntitle = "A"\n\n[[epic]]\nid = 2\nslug = "epic-b"\ntitle = "B"\n`,
+    [`${EB}/epic-b.md`]: `---\ntype: epic\ntitle: B\nparent: initiative-x\ntracker_id: "80"\nstatus: done\n---\n`,
+    [`${EB}/tickets/tickets.toml`]: `[[entry]]\nid = 1\ntitle = "B uno"\n`,
+    [`${EB}/tickets/story-b-uno.md`]: `---\nid: 1\ntype: story\ntitle: B uno\ntracker_id: "20"\n---\n`,
+  })
+  const issues = [
+    gh(76, { labels: ['epic'], milestone: ms }),
+    gh(9, { title: 'Prima storia', labels: ['story', 'in-progress'], parent: 76, milestone: ms }),
+    gh(10, { title: 'Seconda', labels: ['story', 'hitl'], parent: 76, milestone: ms }),
+    gh(80, { labels: ['epic'], state: 'CLOSED', stateReason: 'COMPLETED', milestone: ms }),
+    gh(20, { title: 'Terza', labels: ['story'], parent: 99, milestone: ms }),
+    gh(30, { title: 'Estranea', labels: ['story'], state: 'CLOSED', stateReason: 'COMPLETED' }),
+  ]
+  const r = matchIssues(p, issues)
+  const keys = (rows: ReturnType<typeof driftRows>) => rows.map((x) => `${x.key}:${x.drifts.map((d) => d.kind).join('+')}`)
+
+  it('righe in ordine di build, epic prima dei suoi ticket', () => {
+    expect(keys(driftRows(p, r))).toEqual(['epic-a#1:status', 'epic-a#2:hitl', 'epic-b#1:parent'])
+    // epic B: done nei file e chiuso su GitHub, nessuna differenza; epic A senza status nei file ma senza label → allineato
+  })
+
+  it('filtri per tipo, epic e ticket', () => {
+    expect(keys(driftRows(p, r, { kinds: new Set(['hitl', 'parent']) }))).toEqual(['epic-a#2:hitl', 'epic-b#1:parent'])
+    expect(keys(driftRows(p, r, { epic: 'epic-b' }))).toEqual(['epic-b#1:parent'])
+    expect(keys(driftRows(p, r, { ticket: 'epic-a#2' }))).toEqual(['epic-a#2:hitl'])
+    const row = driftRows(p, r, { ticket: 'epic-a#2' })[0]
+    expect(row).toMatchObject({ kind: 'ticket', title: 'Due', epic: { slug: 'epic-a' }, match: { issue: { number: 10 } } })
+  })
+
+  it('una riga di epic quando l\'epic ha differenze', () => {
+    const r2 = matchIssues(p, issues.map((i) => (i.number === 80 ? gh(80, { labels: ['epic', 'in-progress'], milestone: ms }) : i)))
+    expect(keys(driftRows(p, r2))).toEqual(['epic-a#1:status', 'epic-a#2:hitl', 'epic-b:status', 'epic-b#1:parent'])
+    expect(driftRows(p, r2, { epic: 'epic-b' })[0]).toMatchObject({ kind: 'epic', title: 'B' })
+  })
+
+  it('conteggi per tipo e testi per ogni tipo', () => {
+    expect(driftCounts(r)).toEqual({ status: 1, hitl: 1, parent: 1 })
+    for (const k of ['status', 'mirror', 'parent', 'milestone', 'blockedBy', 'hitl', 'risk'] as const) {
+      expect(DRIFT_INFO[k].label).toBeTruthy()
+      expect(DRIFT_INFO[k].explain).toBeTruthy()
+    }
+  })
+
+  it('proprietari delle issue', () => {
+    const o = issueOwners(r)
+    expect(o.get(9)).toEqual({ kind: 'ticket', key: 'epic-a#1' })
+    expect(o.get(80)).toEqual({ kind: 'epic', slug: 'epic-b' })
+    expect(o.has(30)).toBe(false)
+  })
+
+  it('filtro delle issue: testo, stato, abbinate; ordine decrescente', () => {
+    const n = (f: Parameters<typeof filterIssues>[2]) => filterIssues(r, p.tracker.labels, f).map((i) => i.number)
+    expect(n({})).toEqual([80, 76, 30, 20, 10, 9])
+    expect(n({ q: 'TERZA' })).toEqual([20])
+    expect(n({ q: '#7' })).toEqual([76])
+    expect(n({ state: 'done' })).toEqual([80, 30])
+    expect(n({ matched: 'unmatched' })).toEqual([30])
+    expect(n({ matched: 'matched', state: 'in-progress' })).toEqual([9])
   })
 })
