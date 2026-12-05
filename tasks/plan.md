@@ -1,55 +1,44 @@
-# Implementation Plan: github-issues
+# Implementation Plan: issues-view
 
-Source spec: [spec/SPEC-github-issues.md](../spec/SPEC-github-issues.md) · Modulo precedente: [done/parser-v7-plan.md](./done/parser-v7-plan.md)
+Source spec: [spec/SPEC-issues-view.md](../spec/SPEC-issues-view.md) · Moduli precedenti: [done/](./done/)
 
 ## Overview
 
-Leggere le issue con GraphQL, abbinarle a ticket, epic e initiative, calcolare le differenze e caricarle nell'app, con una riga di stato in Panoramica. Prima un refactor senza cambi di comportamento per alleggerire `model.ts`, poi la lettura (il punto più incerto: forma della risposta GraphQL e permessi del token), poi la logica pura, infine l'integrazione.
-
-Domande aperte della spec risolte: le issue con label di tipo BMAD senza milestone né file locale sono `unadopted`; `built` locale vs `done` su GitHub è segnalato come differenza `status`.
+Una vista **Issue** con riepilogo, milestone e tre schede (Differenze, Da sistemare, Tutte le issue), il chip della issue nel Kanban e i collegamenti da menu e Panoramica. Prima le funzioni pure di presentazione con i test, poi i componenti condivisi, poi la vista scheda per scheda, infine Kanban e collegamenti.
 
 ## Architecture Decisions
 
-- **`src/lib/tickets.ts`** prende da `model.ts` la costruzione dei ticket, il contenuto del ticket, i conflitti e la risoluzione delle dipendenze. `model.ts` resta il punto d'ingresso (`buildProject`) e riesporta i tipi: nessun import delle viste cambia.
-- **`src/lib/issues.ts`**: `fetchIssues` (unica funzione con rete) + funzioni pure `boardState`, `localState`, `matchIssues`. Il report è indicizzato per chiave di ticket e slug di epic, così le viste future fanno lookup diretti.
-- **Label da config**: `TrackerConfig` si estende con `types` e `status` (default dello starter BMAD, sovrascritti da `[tickets.types]`/`[tickets.status]` del progetto).
-- **Caricamento in `state.tsx`** separato da quello del progetto: un errore sulle issue non blocca mai l'app.
-- **Smoke test live** gira solo con `BMAD_REPO` e `GITHUB_TOKEN`; il token viene passato al comando senza passare dalla chat.
+- **Funzioni pure in `src/lib/issues.ts`**: `driftRows(project, report, filtro)` (righe in ordine di build, filtri per tipo, epic e ticket) e `filterIssues(report, filtro)` (testo, stato GitHub, abbinate). Le viste non contengono logica di filtro.
+- **`IssueChip`** in `src/components/IssueChip.tsx`: unico modo di mostrare un numero di issue (V7), riusato da vista, Kanban e in futuro da `ticket-detail`. Anche i valori di `parent`/`blockedBy` nelle differenze (`#76`) diventano chip.
+- **`reloadIssues()`** in `state.tsx` riusa `loadIssues` sul progetto corrente: "Rileggi issue" non ricarica i file.
+- **Filtri nell'URL** solo per `ticket` (`issues?ticket=<key>`, usato dal Kanban); gli altri filtri restano stato locale.
+- **Etichette e spiegazioni delle differenze** in una tabella `DRIFT_INFO` accanto ai tipi, così vista e Kanban usano gli stessi testi.
 
 ## Task List
 
-### Phase 1: Fondamenta
+### Phase 1: Dati e componenti
 
-- [x] Task 1: Spostare ticket e dipendenze in `src/lib/tickets.ts` (refactor, nessun cambio di comportamento)
-- [x] Task 2: `fetchIssues` con GraphQL, paginazione ed errori (G1)
+- [ ] Task 1: `driftRows`, `filterIssues`, `DRIFT_INFO` con test
+- [ ] Task 2: `IssueChip`, `reloadIssues`, rotta `issues` e voce di menu condizionale con conteggio
 
 ### Checkpoint A
 
-- [x] Test e build verdi; smoke test live su page-builder legge 41 issue in una richiesta
+- [ ] Test e build verdi; nel browser la voce di menu e la vista vuota con il messaggio sul token
 
-### Phase 2: Logica
+### Phase 2: Vista
 
-- [x] Task 3: Label dal config, `boardState` e `localState` (G2)
-- [x] Task 4: `matchIssues`: abbinamento, `missing`, `unadopted`, `unpublished` (G3)
-- [x] Task 5: Differenze di ticket ed epic (G4)
+- [ ] Task 3: Riepilogo, milestone e scheda Differenze con filtri (V2, V3)
+- [ ] Task 4: Schede Da sistemare e Tutte le issue (V4, V5)
 
-### Checkpoint B
+### Phase 3: Collegamenti
 
-- [x] Smoke test live: #128 con differenze `status` e `mirror`, #76 ↔ epic, milestone 1 ↔ initiative, niente `unadopted`/`missing`
+- [ ] Task 5: Chip e segnale `≠ n` nel Kanban, link dalla Panoramica, filtro `?ticket=` (V6, V1)
 
-Esito su page-builder: 6 differenze, tutte reali — #102 rischio (toml low, GitHub medium), #115 senza padre né milestone su GitHub, #121 bloccata da #119 su GitHub ma da #122 nei file, #128 stato e mirror.
+### Checkpoint B (fine modulo)
 
-### Phase 3: Integrazione
-
-- [x] Task 6: Stato delle issue in `state.tsx`, riga in Panoramica, permesso nella schermata di connessione (G5)
-
-### Checkpoint C (fine modulo)
-
-- [x] Success Criteria della spec
-- [x] Browser: Panoramica senza token (messaggio, nessuna richiesta GraphQL) — con token: verifica dell'utente
-- [x] Review con `code-review-and-quality`
-
-Esito della review: 6 mutazioni su 6 rilevate dai test di `issues.ts`. `state.tsx` non ha test unitari (il progetto non ha test React): verificato nel browser senza token. Note: un `repo` nel config scritto come URL invece di `owner/repo` dà "repository non trovato"; in Panoramica la lista "Prossimi nell'ordine di build" comprime i titoli lunghi (difetto preesistente, da sistemare con `derived-blocking`).
+- [ ] Success Criteria della spec (parte con token verificata dall'utente)
+- [ ] Browser e accessibilità di base (schede, filtri, tabella)
+- [ ] Review con `code-review-and-quality`
 
 Dettaglio: [todo.md](./todo.md).
 
@@ -57,10 +46,8 @@ Dettaglio: [todo.md](./todo.md).
 
 | Rischio | Impatto | Mitigazione |
 |---|---|---|
-| Il refactor rompe qualcosa | Medio | Nessun test cambia; smoke test su page-builder prima e dopo |
-| Forma GraphQL o permessi diversi dal previsto | Medio | Task 2 subito, verificato dal vivo al Checkpoint A |
-| Token non disponibile nel browser headless | Basso | Verifica con token nel browser fatta dall'utente su dev server o sito; nel test automatico il token passa da variabile d'ambiente |
-| Repo con molte issue | Basso | 100 per pagina, massimo 20 pagine con avviso |
+| La vista con dati veri non è verificabile nel browser automatico (serve il token) | Medio | Logica nelle funzioni pure testate con fixture che riproducono le 6 differenze di page-builder; verifica finale dell'utente con l'elenco atteso |
+| Kanban più affollato | Basso | Chip e segnale solo se c'è una issue abbinata; dimensioni come i chip esistenti |
 
 ## Open Questions
 

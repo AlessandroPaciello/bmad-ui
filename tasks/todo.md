@@ -1,87 +1,66 @@
-# Todo: github-issues
+# Todo: issues-view
 
-Spec: [spec/SPEC-github-issues.md](../spec/SPEC-github-issues.md) · Piano: [plan.md](./plan.md)
+Spec: [spec/SPEC-issues-view.md](../spec/SPEC-issues-view.md) · Piano: [plan.md](./plan.md)
 
-Comandi: `npm test` · `BMAD_REPO=<clone di page-builder> GITHUB_TOKEN=<token> npm test` · `npm run build`
+Comandi: `npm test` · `npm run build`
 
-## Task 1: Spostare ticket e dipendenze in `src/lib/tickets.ts`
+## Task 1: Funzioni di presentazione
 
-**Descrizione:** Refactor senza cambi di comportamento. Escono da `model.ts`: `buildTickets`, `ticketContent`, `listItems`, `afterLabel`, `parentCovers`, `resolveDeps`, conflitti e relativi tipi. `model.ts` riesporta i tipi pubblici.
-
-**Criteri di accettazione:**
-- [x] Nessun test modificato, tutti verdi (anche lo smoke test su page-builder)
-- [x] Nessun import delle viste cambiato
-- [x] `model.ts` sotto le 450 righe
-
-**Verifica:** `npm test` · `BMAD_REPO=… npm test` · `npm run build`
-
-**Dipendenze:** nessuna · **File:** `src/lib/model.ts`, `src/lib/tickets.ts` · **Dimensione:** S
-
-## Task 2: `fetchIssues` (G1)
-
-**Descrizione:** Query GraphQL su `repository.issues` (stati tutti, 100 per pagina, cursore, massimo 20 pagine) con i campi di `GhIssue`; errori distinti per token assente, 401, permessi (`FORBIDDEN`/"Resource not accessible"), repository non trovato, limite di richieste.
+**Descrizione:** In `src/lib/issues.ts`: `DRIFT_INFO` (etichetta e spiegazione per ogni tipo), `driftRows` (ticket ed epic con differenze in ordine di build, con epic di appartenenza; filtri tipo/epic/ticket), `filterIssues` (testo su titolo o numero, stato GitHub, abbinate/non abbinate; ordine per numero decrescente) e `driftCounts` per i chip dei filtri.
 
 **Criteri di accettazione:**
-- [x] Con `fetch` simulato: due pagine unite, campi mappati (`parent`, `blockedBy`, `milestone`, `stateReason`)
-- [x] Ognuno dei 5 errori produce il suo messaggio; senza token nessuna chiamata a `fetch`
-- [x] Il token non compare in nessun messaggio di errore
+- [ ] Fixture con differenze su più epic: righe in ordine di build, epic prima dei suoi ticket
+- [ ] Filtri combinati (tipo + epic, ticket singolo) e conteggi per tipo
+- [ ] `filterIssues`: testo su numero e titolo senza maiuscole, stato, abbinate
 
-**Verifica:** `npm test` · smoke live: 41 issue su page-builder in una richiesta
+**Verifica:** `npm test` · **Dipendenze:** nessuna · **File:** `src/lib/issues.ts`, `src/lib/__tests__/issues.test.ts` · **Dimensione:** S
 
-**Dipendenze:** nessuna · **File:** `src/lib/issues.ts`, `src/lib/__tests__/issues.test.ts`, `src/lib/__tests__/real.test.ts` · **Dimensione:** S
+## Task 2: Componenti, stato, rotta
+
+**Descrizione:** `IssueChip` (numero, stato aperta/chiusa, link a GitHub); `reloadIssues` nel contesto; rotta `issues` con vista scheletro che gestisce `no-token`/`loading`/`error`; voce **Issue** nel menu solo con store GitHub, con conteggio differenze.
+
+**Criteri di accettazione:**
+- [ ] Menu: voce assente con store non GitHub, presente con store GitHub
+- [ ] Vista senza token: messaggio con link alla schermata del token, nessuna richiesta GraphQL
+- [ ] `IssueChip` ha testo accessibile ("issue 128, aperta")
+
+**Verifica:** `npm run build` · browser · **Dipendenze:** Task 1 · **File:** `src/components/IssueChip.tsx`, `src/state.tsx`, `src/App.tsx`, `src/views/Issues.tsx`, `src/styles.css` · **Dimensione:** M
 
 ## Checkpoint A
 
-- [x] Test e build verdi; lettura dal vivo riuscita
+- [ ] Test e build verdi; menu e vista senza token nel browser
 
-## Task 3: Label dal config, `boardState`, `localState` (G2)
+## Task 3: Riepilogo, milestone, scheda Differenze
 
-**Descrizione:** `TrackerConfig` aggiunge `types` e `status` con i default dello starter BMAD, sovrascritti da `[tickets.types]`/`[tickets.status]`. `boardState` dà lo stato GitHub della issue; `localState` applica `STATE_OF` allo status del plan.
-
-**Criteri di accettazione:**
-- [x] `CLOSED`+`NOT_PLANNED`/`DUPLICATE` → dropped; altro `CLOSED` → done; `OPEN` → label di stato, altrimenti backlog
-- [x] Label di stato ridefinita nel config (es. `review = "in-review"`) riconosciuta
-- [x] `localState` per gli 8 stati BMAD e per il plan assente
-
-**Verifica:** `npm test` · **Dipendenze:** Task 2 · **File:** `src/lib/issues.ts`, `src/lib/model.ts`, test · **Dimensione:** S
-
-## Task 4: `matchIssues` (G3)
-
-**Descrizione:** Abbinamento per `tracker_id` di ticket, epic (issue) e initiative (milestone); liste `missing`, `unadopted` (label di tipo BMAD o milestone di un'initiative), conteggio `unpublished`.
+**Descrizione:** Testata con repo, ora di lettura e "Rileggi issue"; cinque numeri; avanzamento per milestone; scheda Differenze con righe, voci (etichetta, file → GitHub, spiegazione), filtri per tipo (chip multipli) ed epic, messaggio quando è tutto allineato.
 
 **Criteri di accettazione:**
-- [x] Ticket, epic e milestone abbinati nella fixture
-- [x] Issue senza label BMAD e fuori milestone ignorata; con label `story` e senza file → `unadopted`
-- [x] `tracker_id` senza issue → `missing`
+- [ ] Ogni riga ha link al ticket (o al documento dell'epic) e chip della issue
+- [ ] I valori `#n` di padre e blocchi sono resi come `IssueChip`
+- [ ] Filtri con etichetta accessibile; schede con `aria-pressed`
 
-**Verifica:** `npm test` · **Dipendenze:** Task 3 · **File:** `src/lib/issues.ts`, test · **Dimensione:** S
+**Verifica:** `npm run build` · browser (senza token: non raggiungibile; struttura verificata con il report vuoto) · **Dipendenze:** Task 2 · **File:** `src/views/Issues.tsx`, `src/styles.css` · **Dimensione:** M
 
-## Task 5: Differenze (G4)
+## Task 4: Schede Da sistemare e Tutte le issue
 
-**Descrizione:** Per ticket: `status`, `mirror`, `parent`, `milestone`, `blockedBy`, `hitl`, `risk`; per epic: `status`, `milestone`.
+**Descrizione:** Liste di non adottate e `tracker_id` senza issue con messaggi vuoti; tabella di tutte le issue con filtri (testo, stato, abbinate) e link al ticket/epic abbinato.
 
 **Criteri di accettazione:**
-- [x] Una fixture per ogni tipo di differenza, e un caso allineato senza differenze
-- [x] `blockedBy` ignora le dipendenze non pubblicate
-- [x] `parent`/`milestone` non controllati se epic/initiative non hanno `tracker_id`
+- [ ] Tabella con intestazioni e `overflow-x` su schermi stretti
+- [ ] Messaggi vuoti distinti per le due liste
 
-**Verifica:** `npm test` · smoke live (Checkpoint B) · **Dipendenze:** Task 4 · **File:** `src/lib/issues.ts`, test · **Dimensione:** S
+**Verifica:** `npm run build` · **Dipendenze:** Task 3 · **File:** `src/views/Issues.tsx`, `src/styles.css` · **Dimensione:** S
+
+## Task 5: Kanban, Panoramica, filtro per ticket
+
+**Descrizione:** Nel Kanban chip della issue e segnale `≠ n` (etichette nel `title`) che porta a `issues?ticket=<key>`; la vista legge `ticket` dall'URL e mostra un filtro rimovibile; la riga della Panoramica porta alla vista.
+
+**Criteri di accettazione:**
+- [ ] Scheda del Kanban invariata per i ticket senza issue
+- [ ] `issues?ticket=<key>` mostra solo quel ticket, con "Mostra tutte"
+
+**Verifica:** `npm run build` · browser · **Dipendenze:** Task 3 · **File:** `src/views/Board.tsx`, `src/views/Overview.tsx`, `src/views/Issues.tsx` · **Dimensione:** S
 
 ## Checkpoint B
 
-- [x] Smoke test live: #128 `status` e `mirror`, #76 ↔ epic, milestone 1 ↔ initiative, nessun `unadopted`/`missing`
-
-## Task 6: Integrazione (G5)
-
-**Descrizione:** `IssuesState` in `state.tsx` (idle, off, no-token, loading, ready, error), caricato dopo il progetto e da "Ricarica"; riga in Panoramica; *Issues: read* nel testo della schermata di connessione.
-
-**Criteri di accettazione:**
-- [x] Store non GitHub → `off`, nessuna richiesta; senza token → `no-token`, nessuna richiesta
-- [x] Un errore delle issue compare in Panoramica e non blocca le altre viste
-- [x] Con token: `N issue · M differenze`
-
-**Verifica:** `npm run build` · browser senza token; con token verifica dell'utente · **Dipendenze:** Task 5 · **File:** `src/state.tsx`, `src/views/Overview.tsx`, `src/views/Connect.tsx` · **Dimensione:** M
-
-## Checkpoint C
-
-- [x] Success Criteria della spec · browser · review
+- [ ] Success Criteria · browser e accessibilità di base · review · verifica dell'utente con token
