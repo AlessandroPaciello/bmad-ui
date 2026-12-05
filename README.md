@@ -42,6 +42,18 @@ I mockup HTML sono mostrati in un `iframe` con `sandbox="allow-scripts"` senza `
 
 ## Sviluppo
 
+### Skill e MCP degli agenti
+
+Le skill (da [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)) non sono nel repo: è versionato solo `skills-lock.json`. Dopo il clone:
+
+```bash
+npx skills install   # ripristina le skill in .agents/skills (OpenCode) e .claude/skills (Claude Code)
+```
+
+Il server MCP `chrome-devtools`, usato da `browser-testing-with-devtools`, è configurato in `.mcp.json` (Claude Code) e `opencode.json` (OpenCode).
+
+### Comandi
+
 ```bash
 npm test                          # test del parser con fixture
 BMAD_REPO=/path/al/repo npm test  # smoke test su un checkout locale reale
