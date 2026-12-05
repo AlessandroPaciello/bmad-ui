@@ -18,7 +18,7 @@ Una vista **Issue** con riepilogo, milestone e tre schede (Differenze, Da sistem
 
 ### Phase 1: Dati e componenti
 
-- [ ] Task 1: `driftRows`, `filterIssues`, `DRIFT_INFO` con test
+- [x] Task 1: `driftRows`, `filterIssues`, `DRIFT_INFO` con test
 - [ ] Task 2: `IssueChip`, `reloadIssues`, rotta `issues` e voce di menu condizionale con conteggio
 
 ### Checkpoint A

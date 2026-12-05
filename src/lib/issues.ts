@@ -1,6 +1,6 @@
 // Issue GitHub del progetto (store `github` di BMAD 7): lettura via GraphQL e confronto con i file.
 // Si leggono solo metadati, mai il corpo delle issue. Riferimento: bmad-agent-po/config/github-ticketing.toml.
-import type { Project, TrackerLabels } from './model'
+import type { Epic, Project, Ticket, TrackerLabels } from './model'
 import { normalizeStatus } from './status'
 
 /** Stati della board di BMAD 7 (`STATES` di tickets.py). */
@@ -270,3 +270,91 @@ export function matchIssues(project: Project, issues: GhIssue[]): IssueReport {
 }
 
 const numbers = (ns: number[]) => [...new Set(ns)].sort((a, b) => a - b).map((n) => `#${n}`).join(', ') || '—'
+
+// --- Presentazione: righe, filtri e testi usati dalla vista Issue e dal Kanban.
+
+export type DriftKind = Drift['kind']
+
+export const DRIFT_INFO: Record<DriftKind, { label: string; explain: string }> = {
+  status: { label: 'Stato', explain: 'Lo stato di build (plan) e la board GitHub non coincidono' },
+  mirror: { label: 'Mirror', explain: 'tracker_status nel file è vecchio: va rieseguito il mirror' },
+  parent: { label: 'Epic padre', explain: "La issue non è sub-issue dell'epic indicato nei file" },
+  milestone: { label: 'Milestone', explain: "La issue non è nella milestone dell'initiative" },
+  blockedBy: { label: 'Bloccata da', explain: 'Le dipendenze after e i blocchi su GitHub non coincidono' },
+  hitl: { label: 'HITL', explain: 'Label hitl presente da una sola parte' },
+  risk: { label: 'Rischio', explain: 'La label risk: non corrisponde al rischio del ticket' },
+}
+
+export interface DriftRow {
+  kind: 'epic' | 'ticket'
+  /** Chiave del ticket o slug dell'epic */
+  key: string
+  title: string
+  epic: Epic
+  ticket?: Ticket
+  match: IssueMatch
+  drifts: Drift[]
+}
+
+export interface DriftFilter {
+  kinds?: Set<DriftKind>
+  epic?: string
+  ticket?: string
+}
+
+/** Ticket ed epic con differenze, in ordine di build (l'epic prima dei suoi ticket). */
+export function driftRows(project: Project, report: IssueReport, f: DriftFilter = {}): DriftRow[] {
+  const rows: DriftRow[] = []
+  const keep = (ds: Drift[]) => (f.kinds ? ds.filter((d) => f.kinds!.has(d.kind)) : ds)
+  for (const i of project.initiatives) {
+    for (const e of i.epics) {
+      if (f.epic && e.slug !== f.epic) continue
+      const em = report.epics.get(e.slug)
+      if (em && !f.ticket) {
+        const drifts = keep(em.drifts)
+        if (drifts.length) rows.push({ kind: 'epic', key: e.slug, title: e.title, epic: e, match: em, drifts })
+      }
+      for (const t of e.tickets) {
+        if (f.ticket && t.key !== f.ticket) continue
+        const m = report.tickets.get(t.key)
+        const drifts = m ? keep(m.drifts) : []
+        if (m && drifts.length) rows.push({ kind: 'ticket', key: t.key, title: t.title, epic: e, ticket: t, match: m, drifts })
+      }
+    }
+  }
+  return rows
+}
+
+/** Numero di differenze per tipo (solo i tipi presenti). */
+export function driftCounts(report: IssueReport): Partial<Record<DriftKind, number>> {
+  const out: Partial<Record<DriftKind, number>> = {}
+  for (const m of [...report.epics.values(), ...report.tickets.values()]) for (const d of m.drifts) out[d.kind] = (out[d.kind] ?? 0) + 1
+  return out
+}
+
+export type IssueOwner = { kind: 'ticket'; key: string } | { kind: 'epic'; slug: string }
+
+/** Ticket o epic abbinato a ogni issue. */
+export function issueOwners(report: IssueReport): Map<number, IssueOwner> {
+  const out = new Map<number, IssueOwner>()
+  for (const [slug, m] of report.epics) out.set(m.issue.number, { kind: 'epic', slug })
+  for (const [key, m] of report.tickets) out.set(m.issue.number, { kind: 'ticket', key })
+  return out
+}
+
+export interface IssueFilter {
+  q?: string
+  state?: BoardState | ''
+  matched?: 'all' | 'matched' | 'unmatched'
+}
+
+/** Issue filtrate per testo (titolo o numero), stato GitHub e abbinamento, dalla più recente. */
+export function filterIssues(report: IssueReport, labels: TrackerLabels, f: IssueFilter): GhIssue[] {
+  const q = f.q?.trim().toLowerCase().replace(/^#/, '') ?? ''
+  const owners = issueOwners(report)
+  return report.issues
+    .filter((i) => !q || String(i.number).includes(q) || i.title.toLowerCase().includes(q))
+    .filter((i) => !f.state || boardState(i, labels) === f.state)
+    .filter((i) => !f.matched || f.matched === 'all' || (f.matched === 'matched') === owners.has(i.number))
+    .sort((a, b) => b.number - a.number)
+}
