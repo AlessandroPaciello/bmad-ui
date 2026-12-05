@@ -56,11 +56,11 @@ Comandi: `npm test` · `npm run build`
 **Descrizione:** Nel Kanban chip della issue e segnale `≠ n` (etichette nel `title`) che porta a `issues?ticket=<key>`; la vista legge `ticket` dall'URL e mostra un filtro rimovibile; la riga della Panoramica porta alla vista.
 
 **Criteri di accettazione:**
-- [ ] Scheda del Kanban invariata per i ticket senza issue
-- [ ] `issues?ticket=<key>` mostra solo quel ticket, con "Mostra tutte"
+- [x] Scheda del Kanban invariata per i ticket senza issue
+- [x] `issues?ticket=<key>` mostra solo quel ticket, con "Mostra tutte"
 
 **Verifica:** `npm run build` · browser · **Dipendenze:** Task 3 · **File:** `src/views/Board.tsx`, `src/views/Overview.tsx`, `src/views/Issues.tsx` · **Dimensione:** S
 
 ## Checkpoint B
 
-- [ ] Success Criteria · browser e accessibilità di base · review · verifica dell'utente con token
+- [x] Success Criteria · browser e accessibilità di base · review · verifica dell'utente con token

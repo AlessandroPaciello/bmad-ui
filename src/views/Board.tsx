@@ -3,9 +3,12 @@ import { Link } from 'react-router-dom'
 import { useReady } from '../state'
 import { STATUS_GROUPS, STATUS_LABEL } from '../lib/status'
 import { Badge, PageHeader, TYPE_ICON, ticketHref, useBase } from '../components/ui'
+import { IssueChip } from '../components/IssueChip'
+import { DRIFT_INFO, type IssueReport } from '../lib/issues'
 
 export function Board() {
-  const { project } = useReady()
+  const { project, issues } = useReady()
+  const report = issues.kind === 'ready' ? issues.report : undefined
   const base = useBase()
   const epics = project.initiatives.flatMap((i) => i.epics)
   const [epic, setEpic] = useState('')
@@ -42,24 +45,48 @@ export function Board() {
             <section key={s} className={`column col-${s} ${items.length ? '' : 'is-empty'}`}>
               <h3>{STATUS_LABEL[s]} <span className="muted">{items.length}</span></h3>
               {items.map((t) => (
-                <Link key={t.key} to={ticketHref(base, t)} className="kcard">
+                // Card con "stretched link": il titolo porta al ticket e copre la card; chip e segnale sono link a sé.
+                <article key={t.key} className="kcard">
                   <div className="row small muted">
                     <span className={`ticket-type type-${t.type}`}>{TYPE_ICON[t.type] ?? '•'}</span>#{t.id}
                     <span className="grow" />
                     {t.hitl && <Badge tone="warning">HITL</Badge>}
                     {t.risk && t.risk !== 'low' && <Badge tone="error">{t.risk}</Badge>}
                   </div>
-                  <div className="kcard-title">{t.title}</div>
+                  <Link to={ticketHref(base, t)} className="kcard-title kcard-link">{t.title}</Link>
                   <div className="row wrap small">
                     {!epic && <span className="muted ellipsis">{epics.find((e) => e.slug === t.epicSlug)?.title}</span>}
                     {t.covers.map((c) => <span key={c} className="chip">{c}</span>)}
                   </div>
-                </Link>
+                  {report && issues.kind === 'ready' && <IssueLine ticketKey={t.key} report={report} repo={issues.repo} base={base} />}
+                </article>
               ))}
             </section>
           )
         })}
       </div>
     </>
+  )
+}
+
+/** Issue abbinata al ticket e, se file e GitHub non coincidono, il segnale `≠ n` verso la vista Issue. */
+function IssueLine({ ticketKey, report, repo, base }: { ticketKey: string; report: IssueReport; repo: string; base: string }) {
+  const m = report.tickets.get(ticketKey)
+  if (!m) return null
+  const kinds = m.drifts.map((d) => DRIFT_INFO[d.kind].label).join(', ')
+  return (
+    <div className="row wrap small kcard-issue">
+      <IssueChip number={m.issue.number} repo={repo} issue={m.issue} />
+      {m.drifts.length > 0 && (
+        <Link
+          to={`${base}/issues?ticket=${encodeURIComponent(ticketKey)}`}
+          className="drift-flag"
+          title={`File e GitHub non coincidono: ${kinds}`}
+          aria-label={`${m.drifts.length} differenze con GitHub: ${kinds}`}
+        >
+          ≠ {m.drifts.length}
+        </Link>
+      )}
+    </div>
   )
 }

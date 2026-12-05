@@ -32,13 +32,15 @@ Una vista **Issue** con riepilogo, milestone e tre schede (Differenze, Da sistem
 
 ### Phase 3: Collegamenti
 
-- [ ] Task 5: Chip e segnale `≠ n` nel Kanban, link dalla Panoramica, filtro `?ticket=` (V6, V1)
+- [x] Task 5: Chip e segnale `≠ n` nel Kanban, link dalla Panoramica, filtro `?ticket=` (V6, V1)
 
 ### Checkpoint B (fine modulo)
 
-- [ ] Success Criteria della spec (parte con token verificata dall'utente)
-- [ ] Browser e accessibilità di base (schede, filtri, tabella)
-- [ ] Review con `code-review-and-quality`
+- [x] Success Criteria della spec (parte con token: in attesa della verifica dell'utente)
+- [x] Browser e accessibilità di base (schede, filtri, tabella)
+- [x] Review con `code-review-and-quality`
+
+Verifica visiva con dati veri: le schede sono state rese in HTML statico da un test temporaneo (issue lette con il login di `gh`, page-builder dal clone locale) e controllate nel browser a 1180 e 380 px; il token non è mai passato dal browser. Correzioni emerse: stati e hitl in italiano nelle differenze, titolo non ripetuto nella tabella. Note: il Kanban a larghezze intorno ai 1180 px taglia le colonne a destra (preesistente); la card del Kanban ora usa lo schema "stretched link" per poter contenere i link della issue.
 
 Dettaglio: [todo.md](./todo.md).
 
