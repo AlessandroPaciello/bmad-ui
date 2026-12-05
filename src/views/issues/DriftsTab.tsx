@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Project } from '../../lib/model'
-import { DRIFT_INFO, driftCounts, driftRows, type Drift, type DriftKind, type DriftRow, type IssueReport } from '../../lib/issues'
-import { normalizeStatus, STATUS_LABEL } from '../../lib/status'
-import { DriftValue, IssueChip } from '../../components/IssueChip'
+import { DRIFT_INFO, driftCounts, driftRows, type DriftKind, type DriftRow, type IssueReport } from '../../lib/issues'
+import { STATUS_LABEL } from '../../lib/status'
+import { DriftList, IssueChip } from '../../components/IssueChip'
 import { fileHref, ticketHref } from '../../components/ui'
 
 /** Scheda Differenze: ticket ed epic in cui file e GitHub non coincidono, filtrabili per tipo ed epic. */
@@ -73,28 +73,8 @@ function Row({ r, repo, base }: { r: DriftRow; repo: string; base: string }) {
         <span className={`badge st-${state}`}>GitHub: {STATUS_LABEL[state]}</span>
       </div>
       {r.ticket && <div className="muted small">{r.epic.title}</div>}
-      <dl className="drift-list">
-        {r.drifts.map((d) => (
-          <div key={d.kind} className="drift-item">
-            <dt>{DRIFT_INFO[d.kind].label}</dt>
-            <dd>
-              <span className="drift-values">
-                <span className="muted small">file</span> <Value kind={d.kind} value={d.local} repo={repo} />
-                <span aria-hidden="true"> → </span>
-                <span className="muted small">GitHub</span> <Value kind={d.kind} value={d.github} repo={repo} />
-              </span>
-              <span className="muted small drift-explain">{DRIFT_INFO[d.kind].explain}</span>
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <DriftList drifts={r.drifts} repo={repo} info={DRIFT_INFO} />
     </article>
   )
 }
 
-/** Valore leggibile: stati con le etichette dell'app (il valore grezzo nel title), hitl come sì/no, issue come chip. */
-function Value({ kind, value, repo }: { kind: Drift['kind']; value: string; repo: string }) {
-  if ((kind === 'status' || kind === 'mirror') && value !== '—') return <span title={value}>{STATUS_LABEL[normalizeStatus(value)]}</span>
-  if (kind === 'hitl') return <span>{value === 'true' ? 'sì' : 'no'}</span>
-  return <DriftValue value={value} repo={repo} />
-}

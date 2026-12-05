@@ -3,11 +3,15 @@ import { Link, useParams } from 'react-router-dom'
 import { useReady } from '../state'
 import type { Dep } from '../lib/model'
 import { DocView } from '../components/DocViewer'
-import { Badge, Empty, StatusBadge, TYPE_ICON, fileHref, ticketHref, useBase } from '../components/ui'
+import { Empty, StatusBadge, fileHref, ticketHref, useBase } from '../components/ui'
+import { TicketHeader } from './ticket/TicketHeader'
+import { VerifyCard, WorkCard } from './ticket/WorkCards'
+import { StatusCard } from './ticket/StatusCard'
+import { RequirementsCard } from './ticket/RequirementsCard'
 
 export function TicketView() {
   const { epic: epicSlug, id } = useParams()
-  const { project } = useReady()
+  const { project, issues, repo } = useReady()
   const base = useBase()
   const init = project.initiatives.find((i) => i.epics.some((e) => e.slug === epicSlug))
   const epic = init?.epics.find((e) => e.slug === epicSlug)
@@ -31,6 +35,8 @@ export function TicketView() {
     }
     return <span className="muted">{String(d.ref)} (non trovato)</span>
   }
+  const match = issues.kind === 'ready' ? issues.report.tickets.get(t.key) : undefined
+  const issuesRepo = issues.kind === 'ready' ? issues.repo : (/github\.com\/([^/]+\/[^/]+)\/issues\//.exec(t.remote ?? '')?.[1] ?? project.tracker.repo ?? `${repo.owner}/${repo.repo}`)
   const idx = epic.tickets.indexOf(t)
   const prev = epic.tickets[idx - 1]
   const next = epic.tickets[idx + 1]
@@ -44,35 +50,25 @@ export function TicketView() {
         {prev && <Link to={ticketHref(base, prev)}>← #{prev.id}</Link>}
         {next && <Link to={ticketHref(base, next)}>#{next.id} →</Link>}
       </nav>
-      <header className="ticket-head">
-        <h1><span className={`ticket-type type-${t.type}`}>{TYPE_ICON[t.type] ?? '•'}</span> {t.title}</h1>
-        <div className="row wrap">
-          <StatusBadge status={t.status} raw={t.rawStatus} />
-          <Badge>{t.type}</Badge>
-          {t.risk && <Badge tone={t.risk === 'low' ? undefined : 'error'}>rischio {t.risk}</Badge>}
-          {t.hitl && <Badge tone="warning">HITL</Badge>}
-          {t.covers.map((c) => {
-            const req = epic.requirements.find((r) => r.id === c)
-            return <span key={c} className="chip" title={req?.text}>{c}{req?.refs.length ? ` → ${req.refs.join(',')}` : ''}</span>
-          })}
-          {t.remote && <a href={t.remote} target="_blank" rel="noreferrer" className="small">issue #{t.trackerId} ↗</a>}
-        </div>
-      </header>
+      <TicketHeader t={t} epic={epic} match={match} repo={project.tracker.store === 'github' || t.remote ? issuesRepo : undefined} base={base} />
 
-      <div className="grid-2 ticket-meta">
-        <section className="card">
-          {t.description && <><h3>Descrizione</h3><p>{t.description}</p></>}
-          {t.verify && <><h3>Verifica</h3><p>{t.verify}</p></>}
-          {!t.description && !t.verify && <p className="muted">Nessuna descrizione in tickets.toml.</p>}
-        </section>
-        <section className="card">
-          <h3>Dipende da</h3>
-          {t.deps.length ? t.deps.map((d) => <div key={String(d.ref)}>{depLine(d)}</div>) : <p className="muted small">Nessuna dipendenza.</p>}
-          <h3>Sblocca</h3>
-          {dependents.length ? dependents.map((d) => (
-            <div key={d.key}><Link to={ticketHref(base, d)}>{d.epicSlug !== t.epicSlug ? `${epics.find((e) => e.slug === d.epicSlug)?.title ?? d.epicSlug} · ` : ''}#{d.id} {d.title}</Link> <StatusBadge status={d.status} /></div>
-          )) : <p className="muted small">Nessun ticket dipende da questo.</p>}
-        </section>
+      <div className="ticket-grid">
+        <div className="ticket-col">
+          <WorkCard t={t} />
+          <VerifyCard t={t} />
+        </div>
+        <div className="ticket-col">
+          <StatusCard t={t} match={match} repo={issuesRepo} />
+          <section className="card" aria-labelledby="deps-h">
+            <h2 id="deps-h" className="card-title">Dipende da</h2>
+            {t.deps.length ? t.deps.map((d) => <div key={String(d.ref)}>{depLine(d)}</div>) : <p className="muted small">Nessuna dipendenza.</p>}
+            <h3>Sblocca</h3>
+            {dependents.length ? dependents.map((d) => (
+              <div key={d.key}><Link to={ticketHref(base, d)}>{d.epicSlug !== t.epicSlug ? `${epics.find((e) => e.slug === d.epicSlug)?.title ?? d.epicSlug} · ` : ''}#{d.id} {d.title}</Link> <StatusBadge status={d.status} /></div>
+            )) : <p className="muted small">Nessun ticket dipende da questo.</p>}
+          </section>
+          <RequirementsCard t={t} epic={epic} init={init} />
+        </div>
       </div>
 
       {(t.doc || t.plan) && (
