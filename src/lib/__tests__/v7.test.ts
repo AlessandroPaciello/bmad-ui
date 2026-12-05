@@ -123,3 +123,64 @@ describe('P3 — campi tracker e store', () => {
     expect(build({ ...files, '_bmad/custom/ticketing-store-config.toml': `[tickets]\nstore = "github"\nrepo = ""\n` }).tracker).toEqual({ store: 'github' })
   })
 })
+
+describe('P4 — contenuto del ticket', () => {
+  const plan = [
+    `---\nticket: '1'\nstatus: 'done'\n---\n`,
+    `## Intent\n\nx\n`,
+    `## Tasks & Acceptance\n\n**Execution:**\n- [x] \`a.ts\` -- uno\n- [x] \`b.ts\` -- due\n- [ ] \`c.ts\` -- tre\n`,
+    `**Acceptance Criteria:**\n- Given A, when B, then C\n- Given D,\n  when E, then F\n\n## Verification\n\n**Commands:**\n- \`npm test\` -- verde\n`,
+  ].join('\n')
+
+  it('criteri, task e verification dal plan', () => {
+    const p = build({
+      ...base,
+      [`${EA}/tickets/story-uno.md`]: `---\nid: 1\ntype: story\ntitle: Uno\n---\n`,
+      [`${EA}/tickets/story-uno-plan.md`]: plan,
+    })
+    const t = p.initiatives[0].epics[0].tickets[0]
+    expect(t.acceptance).toEqual(['Given A, when B, then C', 'Given D, when E, then F'])
+    expect(t.tasks).toEqual({ done: 2, total: 3 })
+    expect(t.verification).toBe('**Commands:**\n- `npm test` -- verde')
+  })
+
+  it('plan migrato da v6: lista numerata e Tasks / Subtasks', () => {
+    const p = build({
+      ...base,
+      [`${EA}/tickets/story-uno-plan.md`]: `---\nticket: 1\nstatus: done\n---\n\n## Acceptance Criteria\n\n1. **Given** A **When** B\n2. **And** C\n\n## Tasks / Subtasks\n\n- [x] Task 1: uno (AC: #1)\n  - [x] sotto\n  - [ ] sotto due\n- [ ] Task 2: due\n`,
+    })
+    const t = p.initiatives[0].epics[0].tickets[0]
+    expect(t.acceptance).toEqual(['**Given** A **When** B', '**And** C'])
+    expect(t.tasks).toEqual({ done: 1, total: 2 })
+  })
+
+  it('senza plan: criteri dalla story, altrimenti vuoti', () => {
+    const p = build({
+      ...base,
+      [`${EA}/tickets/story-uno.md`]: `---\nid: 1\ntype: story\ntitle: Uno\n---\n\n## Acceptance Criteria\n\n- primo\n- secondo\n`,
+      [`${EA}/tickets/story-due.md`]: `---\nid: 2\ntype: story\ntitle: Due\n---\n`,
+    })
+    const [a, b] = p.initiatives[0].epics[0].tickets
+    expect(a.acceptance).toEqual(['primo', 'secondo'])
+    expect(b).toMatchObject({ acceptance: [], tasks: { done: 0, total: 0 }, verification: undefined })
+  })
+
+  it('scenari WHEN/THEN dei requisiti dell\'epic', () => {
+    const p = build({
+      ...base,
+      [`${EA}/epic-a.md`]: [
+        `---\ntype: epic\ntitle: A\nparent: initiative-x\n---\n`,
+        `## Requirements\n\n### R1 (parent R1): Composizione\nIl Tool deve comporre.\n`,
+        `#### Scenario: Composizione pagina\n- **WHEN** l'utente trascina\n- **THEN** l'anteprima si aggiorna\n`,
+        `#### Scenario: Struttura serializzata\n- **WHEN** salva\n- **THEN** il JSON è stabile\n`,
+        `### R2 (parent R2): Altro\ntesto\n`,
+      ].join('\n'),
+    })
+    const [r1, r2] = p.initiatives[0].epics[0].requirements
+    expect(r1.scenarios).toEqual([
+      { title: 'Composizione pagina', when: "l'utente trascina", then: "l'anteprima si aggiorna" },
+      { title: 'Struttura serializzata', when: 'salva', then: 'il JSON è stabile' },
+    ])
+    expect(r2.scenarios).toEqual([])
+  })
+})

@@ -69,8 +69,8 @@ describe('helpers', () => {
   })
   it('requisiti in elenco e in heading', () => {
     expect(parseRequirements('## Requirements\n\n1. **R3 (parent R2, R5):** testo\n### R4: altro\n## X\n1. **R9 (FR9):** no')).toEqual([
-      { id: 'R3', refs: ['R2', 'R5'], text: 'testo' },
-      { id: 'R4', refs: [], text: 'altro' },
+      { id: 'R3', refs: ['R2', 'R5'], text: 'testo', scenarios: [] },
+      { id: 'R4', refs: [], text: 'altro', scenarios: [] },
     ])
   })
   it('csv con virgolette', () => {
