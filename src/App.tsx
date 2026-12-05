@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { HashRouter, Navigate, NavLink, Outlet, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { ProjectProvider, useProject } from './state'
 import { Connect } from './views/Connect'
+import { Unlock } from './views/Unlock'
 import { Overview } from './views/Overview'
 import { TreeView } from './views/TreeView'
 import { Board } from './views/Board'
@@ -18,28 +19,36 @@ import { Search } from './components/Search'
 export function App() {
   return (
     <ProjectProvider>
-      <HashRouter>
-        <Routes>
-          <Route path="/" element={<Connect />} />
-          <Route path="/:owner/:repo/:ref" element={<RepoLayout />}>
-            <Route index element={<Overview />} />
-            <Route path="tree" element={<TreeView />} />
-            <Route path="board" element={<Board />} />
-            <Route path="trace" element={<Traceability />} />
-            <Route path="specs" element={<Specs />} />
-            <Route path="graph" element={<Graph />} />
-            <Route path="timeline" element={<Timeline />} />
-            <Route path="agents" element={<Agents />} />
-            <Route path="files/*" element={<Files />} />
-            <Route path="ticket/:epic/:id" element={<TicketView />} />
-            <Route path="issues" element={<Issues />} />
-          </Route>
-          <Route path="/:owner/:repo" element={<DefaultBranch />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </HashRouter>
+      <VaultGate>
+        <HashRouter>
+          <Routes>
+            <Route path="/" element={<Connect />} />
+            <Route path="/:owner/:repo/:ref" element={<RepoLayout />}>
+              <Route index element={<Overview />} />
+              <Route path="tree" element={<TreeView />} />
+              <Route path="board" element={<Board />} />
+              <Route path="trace" element={<Traceability />} />
+              <Route path="specs" element={<Specs />} />
+              <Route path="graph" element={<Graph />} />
+              <Route path="timeline" element={<Timeline />} />
+              <Route path="agents" element={<Agents />} />
+              <Route path="files/*" element={<Files />} />
+              <Route path="ticket/:epic/:id" element={<TicketView />} />
+              <Route path="issues" element={<Issues />} />
+            </Route>
+            <Route path="/:owner/:repo" element={<DefaultBranch />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </HashRouter>
+      </VaultGate>
     </ProjectProvider>
   )
+}
+
+/** Se c'è un token cifrato salvato, chiede la passphrase prima di montare le route: così il primo caricamento usa già il token. */
+function VaultGate({ children }: { children: ReactNode }) {
+  const { vaultLocked } = useProject()
+  return vaultLocked ? <Unlock /> : <>{children}</>
 }
 
 /** `#/owner/repo` senza branch: risolve il default branch e reindirizza. */

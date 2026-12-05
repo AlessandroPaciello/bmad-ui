@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useRef, useState, type ReactNod
 import { GitHubSource, type RepoTarget, type ResolvedRepo } from './lib/github'
 import { buildProject, isTextForIndex, type Project } from './lib/model'
 import { fetchIssues, IssuesError, matchIssues, type IssueReport } from './lib/issues'
+import { clearVault, decryptToken, encryptToken, readVault, writeVault } from './lib/tokenVault'
 
 type LoadState =
   | { kind: 'idle' }
@@ -28,18 +29,32 @@ interface Ctx {
   source?: GitHubSource
   load: (t: RepoTarget, opts?: { force?: boolean }) => Promise<ResolvedRepo | undefined>
   token: string
-  setToken: (t: string, remember: boolean) => void
-  rememberToken: boolean
+  /** Il token in chiaro resta solo in memoria; su disco può esserci solo la versione cifrata (vedi tokenVault). */
+  setToken: (t: string) => void
+  /** C'è un token cifrato salvato su questo dispositivo */
+  hasVault: boolean
+  /** Token salvato ma non ancora sbloccato in questa sessione: l'app chiede la passphrase prima di caricare */
+  vaultLocked: boolean
+  unlockVault: (passphrase: string) => Promise<void>
+  /** Prosegui senza sbloccare (il token salvato resta, si può sbloccare dopo) */
+  skipUnlock: () => void
+  /** Torna alla richiesta di passphrase dopo averla saltata */
+  askUnlock: () => void
+  saveVault: (token: string, passphrase: string) => Promise<void>
+  forgetVault: () => void
 }
 
 const ProjectCtx = createContext<Ctx | null>(null)
 
-const TOKEN_KEY = 'bmad-ui.token'
-
-function readToken(): { token: string; remember: boolean } {
-  const l = localStorage.getItem(TOKEN_KEY)
-  if (l) return { token: l, remember: true }
-  return { token: sessionStorage.getItem(TOKEN_KEY) ?? '', remember: false }
+// Il token in chiaro vive solo in memoria (stato React): non va mai in localStorage/sessionStorage,
+// dove sarebbe leggibile da qualunque script sulla pagina. Su richiesta si salva solo cifrato.
+// Rimuovi eventuali token in chiaro salvati dalle versioni precedenti.
+const LEGACY_TOKEN_KEY = 'bmad-ui.token'
+try {
+  localStorage.removeItem(LEGACY_TOKEN_KEY)
+  sessionStorage.removeItem(LEGACY_TOKEN_KEY)
+} catch {
+  /* storage non disponibile */
 }
 
 export function sameTarget(a: RepoTarget | undefined, b: RepoTarget | undefined) {
@@ -51,7 +66,9 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   const [project, setProject] = useState<Project>()
   const [repo, setRepo] = useState<ResolvedRepo>()
   const [source, setSource] = useState<GitHubSource>()
-  const [{ token, remember }, setTok] = useState(readToken)
+  const [token, setTok] = useState('')
+  const [hasVault, setHasVault] = useState(() => !!readVault())
+  const [skipped, setSkipped] = useState(false)
   const loadId = useRef(0)
   const [issues, setIssues] = useState<IssuesState>({ kind: 'idle' })
   const issuesId = useRef(0)
@@ -71,12 +88,31 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const setToken = useCallback((t: string, rem: boolean) => {
-    localStorage.removeItem(TOKEN_KEY)
-    sessionStorage.removeItem(TOKEN_KEY)
-    if (t) (rem ? localStorage : sessionStorage).setItem(TOKEN_KEY, t)
-    setTok({ token: t, remember: rem })
+  const setToken = useCallback((t: string) => setTok(t), [])
+
+  const unlockVault = useCallback(async (passphrase: string) => {
+    const v = readVault()
+    if (!v) {
+      setHasVault(false)
+      return
+    }
+    setTok(await decryptToken(v, passphrase))
+    setSkipped(false)
   }, [])
+
+  const saveVault = useCallback(async (t: string, passphrase: string) => {
+    writeVault(await encryptToken(t, passphrase))
+    setHasVault(true)
+  }, [])
+
+  const forgetVault = useCallback(() => {
+    clearVault()
+    setHasVault(false)
+  }, [])
+
+  const skipUnlock = useCallback(() => setSkipped(true), [])
+  const askUnlock = useCallback(() => setSkipped(false), [])
+  const vaultLocked = hasVault && !token && !skipped
 
   const load = useCallback(
     async (target: RepoTarget, opts?: { force?: boolean }) => {
@@ -125,7 +161,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   }, [project, repo, token, loadIssues])
 
   return (
-    <ProjectCtx.Provider value={{ state, issues, reloadIssues, project, repo, source, load, token, setToken, rememberToken: remember }}>
+    <ProjectCtx.Provider value={{ state, issues, reloadIssues, project, repo, source, load, token, setToken, hasVault, vaultLocked, unlockVault, skipUnlock, askUnlock, saveVault, forgetVault }}>
       {children}
     </ProjectCtx.Provider>
   )
