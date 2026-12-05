@@ -1,0 +1,38 @@
+# Dev container isolato, come quello di page-builder: niente socket Docker dell'host,
+# niente rete host. bmad-ui è un'app statica, quindi basta un solo servizio.
+name: bmad-ui-devcontainer
+
+services:
+  dev:
+    image: mcr.microsoft.com/devcontainers/base:ubuntu@sha256:e15941f70f26542ef9b0ef4bb64f88b8ecdfe8c3372e730ab6e405792805e742
+    command: sleep infinity
+    environment:
+      # vite.config.ts ascolta su questo indirizzo: serve 0.0.0.0 perché la porta
+      # pubblicata qui sotto arrivi al dev server.
+      DEV_HOST: 0.0.0.0
+    # Chrome headless usa /dev/shm: i 64 MB di default di Docker lo fanno crashare sulle pagine pesanti.
+    shm_size: 1gb
+    volumes:
+      - ..:/workspaces/bmad-ui:cached
+      - gh:/home/vscode/.config/gh
+      - opencode-data:/home/vscode/.local/share/opencode
+      - opencode-config:/home/vscode/.config/opencode
+      - openchamber:/home/vscode/.config/openchamber
+      - claude:/home/vscode/.claude
+    # Pubblicate solo su localhost dell'host. OpenChamber è sulla 3100 e non sulla 3000
+    # per poter tenere acceso insieme il devcontainer di page-builder.
+    ports:
+      - "127.0.0.1:3100:3000" # OpenChamber
+      - "127.0.0.1:5173:5173" # vite dev
+
+volumes:
+  gh:
+    name: bmad-ui-gh
+  opencode-data:
+    name: bmad-ui-opencode-data
+  opencode-config:
+    name: bmad-ui-opencode-config
+  openchamber:
+    name: bmad-ui-openchamber
+  claude:
+    name: bmad-ui-claude

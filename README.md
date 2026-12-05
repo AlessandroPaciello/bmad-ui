@@ -42,6 +42,16 @@ I mockup HTML sono mostrati in un `iframe` con `sandbox="allow-scripts"` senza `
 
 ## Sviluppo
 
+### Devcontainer
+
+`.devcontainer/` ha la stessa impostazione di page-builder: container isolato (niente socket Docker, niente rete host, niente sudo), con Node 24, GitHub CLI, Claude Code, OpenCode e OpenChamber. In più c'è Google Chrome, perché `chrome-devtools-mcp` funzioni nel container.
+
+- Aprilo da VS Code (**Reopen in Container**) o con `npx @devcontainers/cli up --workspace-folder .`. Alla creazione esegue `npm ci` e `npx skills install`.
+- Porte, solo su `127.0.0.1` dell'host: **5173** per `npm run dev`, **3100** per OpenChamber (nel container è la 3000; è spostata per poter tenere acceso anche il devcontainer di page-builder).
+- Login di `gh`, Claude Code, OpenCode e OpenChamber restano nei volumi `bmad-ui-*` tra un rebuild e l'altro.
+- Nel container `chrome-devtools-mcp` gira headless e con `--no-sandbox`, tramite `~/.config/cd4a/config.json` (di root, in sola lettura). `.mcp.json` e `opencode.json` sono gli stessi dell'host. Il sandbox di Chrome non può partire col profilo seccomp di Docker, quindi l'isolamento è quello del container.
+- OpenChamber ascolta su `0.0.0.0` senza password (`OPENCHAMBER_ALLOW_UNAUTHENTICATED_LAN`): la porta è pubblicata solo su localhost, quindi è come un OpenChamber locale. Per proteggerlo comunque, imposta `OPENCHAMBER_UI_PASSWORD`.
+
 ### Skill e MCP degli agenti
 
 Le skill (da [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)) non sono nel repo: è versionato solo `skills-lock.json`. Dopo il clone:

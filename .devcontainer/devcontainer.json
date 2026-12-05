@@ -1,0 +1,42 @@
+{
+  "name": "bmad-ui",
+  "dockerComposeFile": "compose.yaml",
+  "service": "dev",
+  "workspaceFolder": "/workspaces/bmad-ui",
+  "shutdownAction": "stopCompose",
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "24.21.0"
+    },
+    "./tool-kit": {
+      "packages": "jq htop tree"
+    },
+    "./ai-tools": {},
+    "./chrome": {},
+    "./hardening": {}
+  },
+  "overrideFeatureInstallOrder": [
+    "./ai-tools",
+    "ghcr.io/devcontainers/features/node",
+    "ghcr.io/devcontainers/features/github-cli",
+    "./tool-kit",
+    "./chrome",
+    "./hardening"
+  ],
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+    "OPENCHAMBER_HOST": "0.0.0.0",
+    "OPENCHAMBER_ALLOW_UNAUTHENTICATED_LAN": "true"
+  },
+  "postCreateCommand": {
+    "deps": "npm ci",
+    "skills": "npx -y skills install -a claude-code opencode",
+    "opencode-port": "opencode service set port 49384",
+    "openchamber-shared-service": "f=~/.config/openchamber/settings.json; mkdir -p ~/.config/openchamber; [ -f $f ] || echo '{}' > $f; jq '.useGlobalOpenCodeService = true' $f > $f.tmp && mv $f.tmp $f",
+    "openchamber-plugin": "f=~/.config/opencode/opencode.json; p=$HOME/.config/openchamber/plugins/openchamber; mkdir -p ~/.config/opencode; [ -f $f ] || echo '{}' > $f; jq --arg p $p '.plugins = ((.plugins // []) - [$p] + [$p])' $f > $f.tmp && mv $f.tmp $f"
+  },
+  "otherPortsAttributes": {
+    "onAutoForward": "ignore"
+  }
+}
