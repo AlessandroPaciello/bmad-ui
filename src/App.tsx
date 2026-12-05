@@ -11,6 +11,7 @@ import { Timeline } from './views/Timeline'
 import { Agents } from './views/Agents'
 import { Files } from './views/Files'
 import { TicketView } from './views/TicketView'
+import { Issues } from './views/Issues'
 import { Search } from './components/Search'
 
 export function App() {
@@ -29,6 +30,7 @@ export function App() {
             <Route path="agents" element={<Agents />} />
             <Route path="files/*" element={<Files />} />
             <Route path="ticket/:epic/:id" element={<TicketView />} />
+            <Route path="issues" element={<Issues />} />
           </Route>
           <Route path="/:owner/:repo" element={<DefaultBranch />} />
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -61,9 +63,12 @@ const NAV = [
   ['files', 'Documenti', '❐'],
 ] as const
 
+/** Voce Issue: solo se lo store dei ticket è GitHub, subito dopo il Kanban. */
+const ISSUES_NAV = ['issues', 'Issue', '≠'] as const
+
 function RepoLayout() {
   const { owner = '', repo: name = '', ref = '' } = useParams()
-  const { load, state, project, repo } = useProject()
+  const { load, state, project, repo, issues } = useProject()
 
   useEffect(() => {
     load({ owner, repo: name, ref })
@@ -91,10 +96,13 @@ function RepoLayout() {
         </div>
         <Search base={base} />
         <nav>
-          {NAV.map(([to, label, icon]) => (
+          {(project.tracker.store === 'github' ? [...NAV.slice(0, 3), ISSUES_NAV, ...NAV.slice(3)] : NAV).map(([to, label, icon]) => (
             <NavLink key={to} to={to ? `${base}/${to}` : base} end={!to}>
-              <span className="nav-icon">{icon}</span>
+              <span className="nav-icon" aria-hidden="true">{icon}</span>
               {label}
+              {to === 'issues' && issues.kind === 'ready' && issues.report.driftCount > 0 && (
+                <span className="nav-count" title={`${issues.report.driftCount} differenze tra file e GitHub`}>{issues.report.driftCount}</span>
+              )}
             </NavLink>
           ))}
         </nav>
