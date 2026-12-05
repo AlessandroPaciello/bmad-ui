@@ -18,13 +18,15 @@ Prima la regola pura (prerequisiti `after` e gate degli epic, blocco derivato) c
 - [x] Task 1: `blocking` con test
 - [x] Task 2: Kanban (colonna Bloccati, attesa, Fatto a 8)
 - [x] Task 3: pagina del ticket (dipendenze, avviso, badge)
-- [ ] Task 4: grafo estratto, tutti gli epic, nodi chiusi attenuati, test
+- [x] Task 4: grafo estratto, tutti gli epic, nodi chiusi attenuati, test
 
 ### Checkpoint (fine modulo)
 
-- [ ] Success Criteria della spec (page-builder: 2 bloccati, #32 e #38, Fatto compressa)
-- [ ] Browser reale senza token: nessun errore, dipendenze e documenti come prima; 1180 e 380 px
-- [ ] Review
+- [x] Success Criteria della spec (page-builder: 2 bloccati, #32 e #38, Fatto compressa)
+- [x] Browser reale senza token: nessun errore, dipendenze e documenti come prima; 1180 e 380 px
+- [x] Review
+
+Verifica nel browser reale su page-builder (senza token): Kanban con *Bloccati 2* in testa, #32 in attesa di #41 e #38 di #32/#41/#42/#43; *Fatto* parte da 8 card e il pulsante la porta a 46; il link "aspetta" porta davvero al ticket #41. Grafo unico con 14 nodi e 9 chiusi attenuati, legenda e dettaglio "Senza dipendenze (54)". Correzioni emerse: colonna Bloccati spostata in testa (a destra finiva fuori schermo), segno di attenzione sulle dipendenze aperte, `minmax(0, 1fr)` nelle card del Kanban e larghezza massima dei select per non sconfinare a 380 px, link delle dipendenze sopra il link esteso della card.
 
 ## Risks and Mitigations
 

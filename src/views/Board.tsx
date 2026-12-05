@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useReady } from '../state'
-import { STATUS_GROUPS, STATUS_LABEL } from '../lib/status'
+import { STATUS_LABEL } from '../lib/status'
 import { Badge, PageHeader, TYPE_ICON, ticketHref, useBase } from '../components/ui'
 import { IssueChip } from '../components/IssueChip'
 import { DRIFT_INFO, type IssueReport } from '../lib/issues'
 import { blockInfo } from '../lib/blocking'
 import { WaitingList } from '../components/WaitingList'
+
+const ORDER = ['blocked', 'backlog', 'ready', 'in-progress', 'review', 'done', 'dropped'] as const
 
 export function Board() {
   const { project, issues } = useReady()
@@ -28,7 +30,8 @@ export function Board() {
   const infos = useMemo(() => new Map(tickets.map((t) => [t.key, blockInfo(t, project)])), [tickets, project])
   const blockedCount = tickets.filter((t) => infos.get(t.key)!.blocked).length
   const types = [...new Set(epics.flatMap((e) => e.tickets.map((t) => t.type)))]
-  const cols = STATUS_GROUPS.filter((s) => s === 'blocked' ? blockedCount > 0 : s !== 'dropped' || tickets.some((t) => t.status === s))
+  // I bloccati stanno davanti: sono la ragione per cui si apre la board, e a destra finirebbero fuori schermo.
+  const cols = ORDER.filter((s) => s === 'blocked' ? blockedCount > 0 : s !== 'dropped' || tickets.some((t) => t.status === s))
 
   return (
     <>
@@ -52,7 +55,7 @@ export function Board() {
           const items = s === 'done' && !allDone ? all.slice(0, 8) : all
           return (
             <section key={s} className={`column col-${s} ${all.length ? '' : 'is-empty'}`}>
-              <h3>{STATUS_LABEL[s]} <span className="muted">{all.length}</span></h3>
+              <h3>{s === 'blocked' ? 'Bloccati' : STATUS_LABEL[s]} <span className="muted">{all.length}</span></h3>
               {items.map((t) => (
                 // Card con "stretched link": il titolo porta al ticket e copre la card; chip e segnale sono link a sé.
                 <article key={t.key} className="kcard">

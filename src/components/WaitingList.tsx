@@ -14,6 +14,7 @@ export function WaitingList({ waiting, project, base }: { waiting: WaitingDep[];
           const t = project.tickets.get(dep.key)
           return (
             <li key={i} className="row wrap">
+              {!w.met && <span className="wait-open" title="Dipendenza aperta" aria-label="dipendenza aperta">⚠</span>}
               {w.gate && <span className="muted small">gate dell'epic</span>}
               {t ? <Link to={ticketHref(base, t)}><span className="muted num">#{t.id}</span> {t.title}</Link> : <span>{dep.key}</span>}
               {w.status && <StatusBadge status={w.status} />}
@@ -24,6 +25,7 @@ export function WaitingList({ waiting, project, base }: { waiting: WaitingDep[];
           const epic = epics.find((x) => x.slug === dep.slug)
           return (
             <li key={i} className="row wrap">
+              {!w.met && <span className="wait-open" title="Dipendenza aperta" aria-label="dipendenza aperta">⚠</span>}
               <span className="muted small">gate dell'epic</span>
               {epic?.doc ? <Link to={fileHref(base, epic.doc.path)}>{epic.title}</Link> : <span>{epic?.title ?? dep.slug}</span>}
               {w.status && <StatusBadge status={w.status} />}
@@ -32,6 +34,7 @@ export function WaitingList({ waiting, project, base }: { waiting: WaitingDep[];
         }
         return (
           <li key={i} className="row wrap">
+            <span className="wait-open" title="Dipendenza aperta" aria-label="dipendenza aperta">⚠</span>
             <span className="muted">riferimento non risolto: {String(dep.ref)}</span>
           </li>
         )
