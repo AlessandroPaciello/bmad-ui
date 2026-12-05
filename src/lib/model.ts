@@ -29,6 +29,14 @@ export interface Requirement {
   /** Riferimenti tra parentesi: FR1 per l'initiative, R12 (parent) per gli epic */
   refs: string[]
   text: string
+  /** Blocchi `#### Scenario:` con WHEN/THEN sotto il requisito */
+  scenarios: Scenario[]
+}
+
+export interface Scenario {
+  title: string
+  when?: string
+  then?: string
 }
 
 /** Dipendenza risolta da un riferimento `after`. */
@@ -66,6 +74,12 @@ export interface Ticket {
   trackerId?: string
   remote?: string
   assignee?: string
+  /** Criteri di accettazione: `**Acceptance Criteria:**` del plan, altrimenti `## Acceptance Criteria` della story */
+  acceptance: string[]
+  /** Checkbox di `## Tasks & Acceptance` del plan */
+  tasks: { done: number; total: number }
+  /** Sezione `## Verification` del plan */
+  verification?: string
 }
 
 export interface Epic {
@@ -231,11 +245,65 @@ export function parseRequirements(body: string): Requirement[] {
   const re = /^(?:\s*(?:\d+\.|[-*])\s*\*\*|#{2,4}\s*)(R\d+)\s*(?:\(([^)]*)\))?\s*:?\s*(?:\*\*)?\s*:?\s*(.*)$/
   for (const line of sec.split(/\r?\n/)) {
     const m = re.exec(line)
-    if (!m) continue
-    const refs = (m[2] ?? '').match(/[A-Z]+\d+/g) ?? []
-    out.push({ id: m[1], refs, text: m[3].replace(/\*\*/g, '').trim() })
+    if (m) {
+      const refs = (m[2] ?? '').match(/[A-Z]+\d+/g) ?? []
+      out.push({ id: m[1], refs, text: m[3].replace(/\*\*/g, '').trim(), scenarios: [] })
+      continue
+    }
+    const req = out[out.length - 1]
+    if (!req) continue
+    const sc = /^#{2,6}\s*Scenario:\s*(.+)$/i.exec(line)
+    if (sc) {
+      req.scenarios.push({ title: sc[1].trim() })
+      continue
+    }
+    const step = /^\s*[-*]\s*\*\*(WHEN|THEN)\*\*\s*(.*)$/i.exec(line)
+    const cur = req.scenarios[req.scenarios.length - 1]
+    if (step && cur) cur[step[1].toLowerCase() as 'when' | 'then'] = step[2].trim()
   }
   return out
+}
+
+/** Voci di una lista markdown (`- ` o `1. `), con le righe di continuazione indentate unite alla voce. */
+export function listItems(text: string): string[] {
+  const out: string[] = []
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^(?:[-*]|\d+\.)\s+(.*)$/.exec(line)
+    if (m) out.push(m[1].trim())
+    else if (out.length && /^\s{2,}\S/.test(line)) out[out.length - 1] += ' ' + line.trim()
+    else if (out.length && line.trim()) break
+  }
+  return out
+}
+
+/** Testo che segue un'etichetta in grassetto (`**Acceptance Criteria:**`) fino alla prossima etichetta. */
+function afterLabel(text: string, label: string): string | undefined {
+  const lines = text.split(/\r?\n/)
+  const i = lines.findIndex((l) => l.trim().toLowerCase() === `**${label.toLowerCase()}:**`)
+  if (i < 0) return undefined
+  const out: string[] = []
+  for (const l of lines.slice(i + 1)) {
+    if (/^\*\*[^*]+:\*\*\s*$/.test(l.trim())) break
+    out.push(l)
+  }
+  return out.join('\n').trim()
+}
+
+/**
+ * Criteri, task e verification. Plan v7: `## Tasks & Acceptance` con `**Acceptance Criteria:**`;
+ * plan migrati da v6: `## Acceptance Criteria` e `## Tasks / Subtasks`. Si contano solo i task di primo livello.
+ */
+function ticketContent(doc: Doc | undefined, plan: Doc | undefined) {
+  const ta = plan ? section(plan.body, 'Tasks & Acceptance') : undefined
+  const fromPlan = (ta ? afterLabel(ta, 'Acceptance Criteria') : undefined) ?? (plan ? section(plan.body, 'Acceptance Criteria') : undefined)
+  const fromStory = doc ? section(doc.body, 'Acceptance Criteria') : undefined
+  const tasksText = ta ?? (plan ? (section(plan.body, 'Tasks / Subtasks') ?? section(plan.body, 'Tasks')) : undefined)
+  const boxes = tasksText?.match(/^[-*]\s+\[[ xX]\]/gm) ?? []
+  return {
+    acceptance: listItems(fromPlan ?? fromStory ?? ''),
+    tasks: { done: boxes.filter((b) => /\[[xX]\]/.test(b)).length, total: boxes.length },
+    verification: (plan && section(plan.body, 'Verification')) || undefined,
+  }
 }
 
 function readToml(text: string | undefined, warn: (s: string) => void, path: string): Record<string, unknown> {
@@ -347,6 +415,7 @@ function buildTickets(epicSlug: string, epicFolder: string, docs: Map<string, Do
       trackerId: str(fm.tracker_id),
       remote: str(fm.remote),
       assignee: str(fm.assignee) || undefined,
+      ...ticketContent(doc, plan),
     })
   }
   entries.forEach((e, i) => {

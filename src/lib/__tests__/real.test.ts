@@ -61,5 +61,19 @@ describe.skipIf(!root)('repo reale', () => {
       expect(p.initiatives[0]).toMatchObject({ trackerId: '1', remote: 'https://github.com/AlessandroPaciello/page-builder/milestone/1' })
       expect(p.tracker).toEqual({ store: 'github', repo: 'AlessandroPaciello/page-builder' })
     })
+
+    it('P4: criteri, task, verification e scenari', () => {
+      const t = ticket(DS, 27)
+      expect(t.acceptance).toHaveLength(4)
+      expect(t.acceptance[0]).toMatch(/^Given la sezione Carousel/)
+      expect(t.tasks).toEqual({ done: 8, total: 8 })
+      expect(t.verification).toMatch(/pnpm check-types/)
+      expect(epic('epic-editor-e-bozze').requirements[0].scenarios.length).toBeGreaterThan(0)
+      const withPlan = [...p.tickets.values()].filter((x) => x.plan)
+      // Alcuni plan hanno solo Intent e note: niente criteri né task, ed è corretto restituire liste vuote.
+      expect(withPlan.filter((x) => /acceptance criteria/i.test(x.plan!.body) && !x.acceptance.length).map((x) => x.plan!.path)).toEqual([])
+      expect(withPlan.filter((x) => /^[-*]\s+\[[ xX]\]/m.test(x.plan!.body) && !x.tasks.total).map((x) => x.plan!.path)).toEqual([])
+      expect(withPlan.filter((x) => x.acceptance.length).length).toBe(42)
+    })
   })
 })

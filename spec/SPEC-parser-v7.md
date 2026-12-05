@@ -57,7 +57,8 @@ Ogni ticket ha `deps: Dep[]`, dove `Dep = { ref, kind: 'ticket', key } | { ref, 
 ### P4 — Contenuto del ticket
 
 - `acceptance: string[]`: voci della lista sotto `**Acceptance Criteria:**` nella sezione `## Tasks & Acceptance` del plan; in mancanza, la sezione `## Acceptance Criteria` della story.
-- `tasks: { done: number; total: number }`: checkbox `- [ ]`/`- [x]` della stessa sezione del plan.
+- `tasks: { done: number; total: number }`: checkbox `- [ ]`/`- [x]` di primo livello della stessa sezione del plan.
+- Plan migrati da v6 (10 su 46 in page-builder): criteri dalla sezione `## Acceptance Criteria` del plan (lista anche numerata), task da `## Tasks / Subtasks`.
 - `verification?: string`: sezione `## Verification` del plan.
 - `Requirement.scenarios: { title: string; when?: string; then?: string }[]` dai blocchi `#### Scenario:` sotto ogni requisito dell'epic.
 
