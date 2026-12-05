@@ -354,3 +354,9 @@ th { font-weight: 600; background: var(--panel-2); position: sticky; top: 0; }
 .req-parent { margin: .2rem 0 0 .2rem; }
 .scenarios { list-style: none; padding: 0; margin: .35rem 0 0 .2rem; display: grid; gap: .3rem; }
 .kw { font-family: var(--mono); font-size: .7rem; font-weight: 700; color: var(--muted); }
+
+/* Blocchi derivati e dipendenze */
+.kcard-waiting { display: grid; gap: .1rem; border-top: 1px dashed var(--border); padding-top: .35rem; }
+.kcard-waiting .waiting-list { margin: 0; gap: .2rem; }
+.waiting-list li { align-items: baseline; gap: .4rem; }
+.waiting-list a { min-width: 0; overflow-wrap: anywhere; }

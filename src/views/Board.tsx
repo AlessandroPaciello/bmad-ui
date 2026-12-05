@@ -5,6 +5,8 @@ import { STATUS_GROUPS, STATUS_LABEL } from '../lib/status'
 import { Badge, PageHeader, TYPE_ICON, ticketHref, useBase } from '../components/ui'
 import { IssueChip } from '../components/IssueChip'
 import { DRIFT_INFO, type IssueReport } from '../lib/issues'
+import { blockInfo } from '../lib/blocking'
+import { WaitingList } from '../components/WaitingList'
 
 export function Board() {
   const { project, issues } = useReady()
@@ -14,6 +16,7 @@ export function Board() {
   const [epic, setEpic] = useState('')
   const [type, setType] = useState('')
   const [q, setQ] = useState('')
+  const [allDone, setAllDone] = useState(false)
 
   const tickets = useMemo(
     () =>
@@ -22,12 +25,14 @@ export function Board() {
         .filter((t) => (!epic || t.epicSlug === epic) && (!type || t.type === type) && (!q || t.title.toLowerCase().includes(q.toLowerCase()))),
     [epics, epic, type, q],
   )
+  const infos = useMemo(() => new Map(tickets.map((t) => [t.key, blockInfo(t, project)])), [tickets, project])
+  const blockedCount = tickets.filter((t) => infos.get(t.key)!.blocked).length
   const types = [...new Set(epics.flatMap((e) => e.tickets.map((t) => t.type)))]
-  const cols = STATUS_GROUPS.filter((s) => (s !== 'blocked' && s !== 'dropped') || tickets.some((t) => t.status === s))
+  const cols = STATUS_GROUPS.filter((s) => s === 'blocked' ? blockedCount > 0 : s !== 'dropped' || tickets.some((t) => t.status === s))
 
   return (
     <>
-      <PageHeader title="Kanban" subtitle={`${tickets.length} ticket`}>
+      <PageHeader title="Kanban" subtitle={`${tickets.length} ticket${blockedCount ? ` · ${blockedCount} bloccati` : ''}`}>
         <input className="small-input" placeholder="Filtra…" value={q} onChange={(e) => setQ(e.target.value)} />
         <select value={epic} onChange={(e) => setEpic(e.target.value)} aria-label="Epic">
           <option value="">Tutti gli epic</option>
@@ -40,15 +45,20 @@ export function Board() {
       </PageHeader>
       <div className="board">
         {cols.map((s) => {
-          const items = tickets.filter((t) => t.status === s)
+          const all = tickets.filter((t) => {
+            const b = infos.get(t.key)!
+            return s === 'blocked' ? b.blocked : t.status === s && !b.blocked
+          })
+          const items = s === 'done' && !allDone ? all.slice(0, 8) : all
           return (
-            <section key={s} className={`column col-${s} ${items.length ? '' : 'is-empty'}`}>
-              <h3>{STATUS_LABEL[s]} <span className="muted">{items.length}</span></h3>
+            <section key={s} className={`column col-${s} ${all.length ? '' : 'is-empty'}`}>
+              <h3>{STATUS_LABEL[s]} <span className="muted">{all.length}</span></h3>
               {items.map((t) => (
                 // Card con "stretched link": il titolo porta al ticket e copre la card; chip e segnale sono link a sé.
                 <article key={t.key} className="kcard">
                   <div className="row small muted">
                     <span className={`ticket-type type-${t.type}`}>{TYPE_ICON[t.type] ?? '•'}</span>#{t.id}
+                    {infos.get(t.key)!.derived && <Badge title="stato scritto nei file">{STATUS_LABEL[t.status]}</Badge>}
                     <span className="grow" />
                     {t.hitl && <Badge tone="warning">HITL</Badge>}
                     {t.risk && t.risk !== 'low' && <Badge tone="error">{t.risk}</Badge>}
@@ -58,9 +68,20 @@ export function Board() {
                     {!epic && <span className="muted ellipsis">{epics.find((e) => e.slug === t.epicSlug)?.title}</span>}
                     {t.covers.map((c) => <span key={c} className="chip">{c}</span>)}
                   </div>
+                  {infos.get(t.key)!.blocked && infos.get(t.key)!.waiting.length > 0 && (
+                    <div className="kcard-waiting">
+                      <span className="muted small">aspetta</span>
+                      <WaitingList waiting={infos.get(t.key)!.waiting} project={project} base={base} />
+                    </div>
+                  )}
                   {report && issues.kind === 'ready' && <IssueLine ticketKey={t.key} report={report} repo={issues.repo} base={base} />}
                 </article>
               ))}
+              {s === 'done' && all.length > 8 && (
+                <button className="link small" onClick={() => setAllDone((v) => !v)}>
+                  {allDone ? 'Comprimi' : `Mostra tutti i ${all.length} fatti`}
+                </button>
+              )}
             </section>
           )
         })}
