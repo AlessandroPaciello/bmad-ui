@@ -20,15 +20,15 @@ Comandi: `npm test` · `npm run build`
 **Descrizione:** `IssueChip` (numero, stato aperta/chiusa, link a GitHub); `reloadIssues` nel contesto; rotta `issues` con vista scheletro che gestisce `no-token`/`loading`/`error`; voce **Issue** nel menu solo con store GitHub, con conteggio differenze.
 
 **Criteri di accettazione:**
-- [ ] Menu: voce assente con store non GitHub, presente con store GitHub
-- [ ] Vista senza token: messaggio con link alla schermata del token, nessuna richiesta GraphQL
-- [ ] `IssueChip` ha testo accessibile ("issue 128, aperta")
+- [x] Menu: voce assente con store non GitHub, presente con store GitHub
+- [x] Vista senza token: messaggio con link alla schermata del token, nessuna richiesta GraphQL
+- [x] `IssueChip` ha testo accessibile ("issue 128, aperta")
 
 **Verifica:** `npm run build` · browser · **Dipendenze:** Task 1 · **File:** `src/components/IssueChip.tsx`, `src/state.tsx`, `src/App.tsx`, `src/views/Issues.tsx`, `src/styles.css` · **Dimensione:** M
 
 ## Checkpoint A
 
-- [ ] Test e build verdi; menu e vista senza token nel browser
+- [x] Test e build verdi; menu e vista senza token nel browser
 
 ## Task 3: Riepilogo, milestone, scheda Differenze
 

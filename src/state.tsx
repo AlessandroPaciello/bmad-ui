@@ -21,6 +21,8 @@ export type IssuesState =
 interface Ctx {
   state: LoadState
   issues: IssuesState
+  /** Rilegge solo le issue, senza ricaricare i file del progetto */
+  reloadIssues: () => void
   project?: Project
   repo?: ResolvedRepo
   source?: GitHubSource
@@ -118,8 +120,12 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     [state.kind, repo, token, project, issues.kind, loadIssues],
   )
 
+  const reloadIssues = useCallback(() => {
+    if (project && repo) loadIssues(project, repo, token)
+  }, [project, repo, token, loadIssues])
+
   return (
-    <ProjectCtx.Provider value={{ state, issues, project, repo, source, load, token, setToken, rememberToken: remember }}>
+    <ProjectCtx.Provider value={{ state, issues, reloadIssues, project, repo, source, load, token, setToken, rememberToken: remember }}>
       {children}
     </ProjectCtx.Provider>
   )

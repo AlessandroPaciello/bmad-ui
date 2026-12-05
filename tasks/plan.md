@@ -19,11 +19,11 @@ Una vista **Issue** con riepilogo, milestone e tre schede (Differenze, Da sistem
 ### Phase 1: Dati e componenti
 
 - [x] Task 1: `driftRows`, `filterIssues`, `DRIFT_INFO` con test
-- [ ] Task 2: `IssueChip`, `reloadIssues`, rotta `issues` e voce di menu condizionale con conteggio
+- [x] Task 2: `IssueChip`, `reloadIssues`, rotta `issues` e voce di menu condizionale con conteggio
 
 ### Checkpoint A
 
-- [ ] Test e build verdi; nel browser la voce di menu e la vista vuota con il messaggio sul token
+- [x] Test e build verdi; nel browser la voce di menu e la vista vuota con il messaggio sul token
 
 ### Phase 2: Vista
 
