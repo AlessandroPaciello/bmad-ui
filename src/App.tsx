@@ -1,6 +1,8 @@
 import { useEffect, type ReactNode } from 'react'
-import { HashRouter, Navigate, NavLink, Outlet, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { HashRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ProjectProvider, useProject } from './state'
+import { allowedInClient, isItemActive, navSections } from './lib/nav'
+import { useViewMode } from './viewMode'
 import { Connect } from './views/Connect'
 import { Unlock } from './views/Unlock'
 import { Overview } from './views/Overview'
@@ -63,24 +65,13 @@ function DefaultBranch() {
   return <LoadingScreen state={state} />
 }
 
-const NAV = [
-  ['', 'Panoramica', '◎'],
-  ['tree', 'Struttura', '☷'],
-  ['board', 'Kanban', '▦'],
-  ['trace', 'Tracciabilità', '⊞'],
-  ['specs', 'Specifiche', '§'],
-  ['graph', 'Dipendenze', '⇢'],
-  ['timeline', 'Decisioni', '◷'],
-  ['agents', 'Agenti & skill', '☺'],
-  ['files', 'Documenti', '❐'],
-] as const
-
-/** Voce Issue: solo se lo store dei ticket è GitHub, subito dopo il Kanban. */
-const ISSUES_NAV = ['issues', 'Issue', '≠'] as const
-
 function RepoLayout() {
   const { owner = '', repo: name = '', ref = '' } = useParams()
   const { load, state, project, repo, issues } = useProject()
+  const { pathname } = useLocation()
+  const [mode, setMode] = useViewMode()
+  // Segmenti dopo /owner/repo/ref
+  const rel = pathname.split('/').filter(Boolean).slice(3).join('/')
 
   useEffect(() => {
     load({ owner, repo: name, ref })
@@ -91,6 +82,9 @@ function RepoLayout() {
   if (!ready) return <LoadingScreen state={state} />
 
   const base = `/${owner}/${name}/${encodeURIComponent(ref)}`
+  // Nella Vista cliente le superfici fuori dal suo menu non esistono: si torna alla pagina iniziale.
+  if (mode === 'cliente' && !allowedInClient(rel)) return <Navigate to={base} replace />
+  const sections = navSections(mode, project.tracker.store === 'github')
   return (
     <div className="shell">
       <aside className="sidebar">
@@ -106,21 +100,40 @@ function RepoLayout() {
             {repo.commitSha.slice(0, 7)} {repo.commitDate ? `· ${new Date(repo.commitDate).toLocaleDateString()}` : ''}
           </div>
         </div>
-        <Search base={base} />
-        <nav>
-          {(project.tracker.store === 'github' ? [...NAV.slice(0, 3), ISSUES_NAV, ...NAV.slice(3)] : NAV).map(([to, label, icon]) => (
-            <NavLink key={to} to={to ? `${base}/${to}` : base} end={!to}>
-              <span className="nav-icon" aria-hidden="true">{icon}</span>
-              {label}
-              {to === 'issues' && issues.kind === 'ready' && issues.report.driftCount > 0 && (
-                <span className="nav-count" title={`${issues.report.driftCount} differenze tra file e GitHub`}>{issues.report.driftCount}</span>
-              )}
-            </NavLink>
+        {mode === 'completa' && <Search base={base} />}
+        <nav aria-label="Menu principale">
+          {sections.map((s) => (
+            <div key={s.title ?? 'vista-cliente'} className="nav-section">
+              {s.title && <div className="nav-title">{s.title}</div>}
+              {s.items.map((item) => {
+                const active = isItemActive(item, rel)
+                return (
+                  <Link key={item.to} to={item.to ? `${base}/${item.to}` : base} className={active ? 'active' : undefined} aria-current={active ? 'page' : undefined}>
+                    <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+                    {item.label}
+                    {item.to === 'issues' && issues.kind === 'ready' && issues.report.driftCount > 0 && (
+                      <span className="nav-count" title={`${issues.report.driftCount} differenze tra file e GitHub`}>{issues.report.driftCount}</span>
+                    )}
+                  </Link>
+                )
+              })}
+            </div>
           ))}
         </nav>
-        <button className="ghost small reload" onClick={() => load({ owner, repo: name, ref }, { force: true })}>
-          ↻ Ricarica
-        </button>
+        <div className="sidebar-foot">
+          <label className="view-toggle" title="La Vista cliente mostra solo A che punto siamo e il Percorso di lettura">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={mode === 'cliente'}
+              onChange={(e) => setMode(e.target.checked ? 'cliente' : 'completa')}
+            />
+            <span>Vista cliente</span>
+          </label>
+          <button className="ghost small reload" onClick={() => load({ owner, repo: name, ref }, { force: true })}>
+            ↻ Ricarica
+          </button>
+        </div>
       </aside>
       <main className="content">
         <Outlet />

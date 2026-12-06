@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useReady } from '../state'
 import { epicProgress, type Initiative } from '../lib/model'
+import { EpicTabs } from '../components/EpicTabs'
 import { DocLink, Empty, PageHeader, Progress, StatusBadge, TicketLine, fileHref, useBase } from '../components/ui'
 
 export function TreeView() {
@@ -12,10 +13,11 @@ export function TreeView() {
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }))
   const all = (v: boolean) => setOpen(Object.fromEntries(project.initiatives.flatMap((i) => i.epics.map((e) => [e.slug, v]))))
 
-  if (!project.initiatives.length) return <Empty>Nessuna initiative trovata.</Empty>
+  if (!project.initiatives.length) return <><EpicTabs /><Empty>Nessuna initiative trovata.</Empty></>
 
   return (
     <>
+      <EpicTabs />
       <PageHeader title="Struttura" subtitle="Initiative → epic → story, nell'ordine di build di tickets.toml">
         <label className="check"><input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} /> Nascondi completati</label>
         <button className="ghost small" onClick={() => all(true)}>Espandi tutto</button>
