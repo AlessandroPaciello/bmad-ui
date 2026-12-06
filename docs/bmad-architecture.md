@@ -1,6 +1,6 @@
 # Architettura: come bmad-ui legge un progetto BMAD
 
-Mappa di come è organizzato un progetto BMAD, di quale modulo di `src/lib` interpreta ogni parte e di quale vista la mostra. Descrive il formato letto oggi (page-builder); le differenze di BMAD 7 sono in fondo (vedi [`spec/capability-map-bmad7.md`](../spec/capability-map-bmad7.md)).
+Mappa di come è organizzato un progetto BMAD, di quale modulo di `src/lib` interpreta ogni parte e di quale vista la mostra. Descrive il formato letto oggi (page-builder); le differenze di BMAD 7 sono in fondo.
 
 ## 1. Vista d'insieme
 
@@ -260,7 +260,7 @@ flowchart LR
 
 ## 5. Cosa cambia con BMAD 7 (non ancora implementato)
 
-Da [`spec/capability-map-bmad7.md`](../spec/capability-map-bmad7.md): nuovi livelli e formati che il parser dovrà leggere, con page-builder come ripiego legacy.
+Nuovi livelli e formati che il parser dovrà leggere, con page-builder come ripiego legacy.
 
 ```mermaid
 flowchart LR
