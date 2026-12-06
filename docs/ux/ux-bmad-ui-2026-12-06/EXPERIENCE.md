@@ -30,7 +30,7 @@ sources: [README.md, docs/bmad-architecture.md, spec/, src/views, src/components
 | Sezione | Contenuto |
 |---|---|
 | **Situazione** | Pagina riassuntiva · Epic (albero, con kanban come visualizzazione) · Milestone · Requisiti (tab Catena / Matrici) |
-| **Sviluppo** | Issue · Grafo dipendenze · Impatto ("cosa blocco a valle") [ASSUMPTION: posizione in Sviluppo] · File (albero dei file) |
+| **Sviluppo** | Issue · Grafo dipendenze · Impatto ("cosa blocco a valle") · File (albero dei file) |
 | **Documentazione** | Percorso di lettura · Decisioni · Altri documenti (Review, Archivio, Forge, Spike, Brainstorming) |
 | **Progetto** | Agenti & skill · Manutenzione GitHub |
 
@@ -80,7 +80,7 @@ Vista issue e scheda ticket/story **non sono voci di menu**: si raggiungono solo
 | Vista issue | Ricerca `#42`; Sviluppo › Issue; Manutenzione GitHub [ASSUMPTION] |
 | Scheda ticket/story | Link da vista issue; ricerca; dettaglio epic (albero/kanban); grafo; "Richiede attenzione" [ASSUMPTION] |
 | Grafo dipendenze | Menu Sviluppo; dettaglio epic; scheda ticket [ASSUMPTION: oggi assente, da aggiungere] |
-| Impatto | Scheda ticket, link accanto a "Sblocca" [ASSUMPTION]; menu Sviluppo [ASSUMPTION] |
+| Impatto | Scheda ticket, link accanto a "Sblocca"; menu Sviluppo |
 | Altri documenti | Menu Documentazione |
 | File | Menu Sviluppo; link a documento |
 | Percorso di lettura | Menu Documentazione; vista cliente; link condiviso dal PM |
@@ -94,7 +94,7 @@ Vista issue e scheda ticket/story **non sono voci di menu**: si raggiungono solo
 | Regola | Esempio |
 |---|---|
 | Gergo BMAD invariato per tutti, anche nella vista cliente | "Epic", "Story", "Plan", "HITL" restano tali |
-| Spiegazioni e glossario **a richiesta**, mai imposti | Termine con spiegazione consultabile on demand |
+| Spiegazioni e glossario **a richiesta**, mai imposti | Al clic sul termine si apre una spiegazione breve inline; nessuna pagina Glossario |
 | Frasi utili a riferire lo stato | "Epic 3 al 60%, bloccato su X" |
 | Uno stato vuoto dice cosa fare dopo | "Nessun ticket con questo numero. Cerca di nuovo o apri le issue." |
 
@@ -106,14 +106,15 @@ Comportamentali; l'aspetto è demandato a DESIGN.md.
 |---|---|---|
 | Ricerca globale | Ovunque | Si apre con `/` o `Ctrl+K`. `#42` (numero issue) porta alla **vista issue**. Cerca anche epic, ticket, documenti |
 | Riquadro "Collegata a" | Vista issue | Mostra posizione (Epic › Story), stato, bloccata sì/no. Link alla scheda ticket/story. Dipendenze e plan **non** qui. Senza ticket: "Nessun ticket collegato" + uscita verso Manutenzione GitHub |
-| Link "Impatto" | Scheda ticket | [ASSUMPTION] accanto a "Sblocca": apre Impatto con tutto ciò che dipende dalla story, anche in altri epic |
+| Link "Impatto" | Scheda ticket | Accanto a "Sblocca": apre Impatto con tutto ciò che dipende dalla story, anche in altri epic |
 | Tab Catena / Matrici | Requisiti | Due visualizzazioni degli stessi requisiti; Catena è densa, quindi i sottoblocchi partono chiusi [ASSUMPTION] |
 | Elenco requisiti con stato | A che punto siamo (cliente) | Permette di verificare se una richiesta è coperta e a che punto è |
 | Checklist del plan | Scheda ticket/story | In alto, ben visibile: i passi del plan sono le attività da svolgere. Dipendenze e relazioni sotto |
+| "Da leggere prima" | Scheda ticket/story | Documenti collegati (spec §, architettura dell'epic) da leggere prima di partire; sotto relazioni e Impatto |
 | Sezioni chiuse | Scheda ticket, Requisiti, viste dense | Il contenuto secondario parte chiuso; si apre su richiesta per ridurre la densità [ASSUMPTION: quali blocchi partono chiusi] |
 | Misure della Situazione | Pagina Situazione | Tre misure allo stesso livello (epic, milestone, requisiti); ognuna apre la propria sezione di dettaglio |
-| "Cosa è cambiato" | Pagina Situazione | Selettore periodo: default **dall'ultima visita** (bmad-ui la ricorda), modificabile |
-| "Richiede attenzione" | Pagina Situazione | Lavoro bloccato, requisiti scoperti, decisioni recenti [ASSUMPTION: questa ripartizione tra i due blocchi] |
+| "Cosa è cambiato" | Pagina Situazione | Selettore periodo: default **dall'ultima visita** (bmad-ui la ricorda), modificabile; alla prima visita ripiega sugli ultimi 7 giorni. Elenca story chiuse e **decisioni recenti**, con rimando a Documentazione › Decisioni |
+| "Richiede attenzione" | Pagina Situazione | Lavoro bloccato e requisiti scoperti |
 | Segnale GitHub | Pagina Situazione | Discreto, non prioritario: indica disallineamenti e porta a Manutenzione GitHub |
 | Interruttore vista | Globale | "Vista cliente / Vista completa", disponibile a tutti; cambia menu e superfici visibili |
 | Kanban | Dettaglio epic | Visualizzazione alternativa all'albero dello stesso epic, non una vista a sé |
@@ -141,7 +142,7 @@ Comportamentali; l'aspetto è demandato a DESIGN.md.
 - Click su posizione/relazione = navigazione alla superficie collegata (epic, story, grafo).
 - Sezioni chiuse: si aprono con click o tastiera.
 - Interruttore Vista cliente / completa sempre raggiungibile.
-- Collegamenti condivisibili (link del PM al cliente) [ASSUMPTION: il link conserva la vista cliente].
+- Collegamenti condivisibili (link del PM al cliente): il link conserva la Vista cliente.
 
 ## Accessibility Floor
 
@@ -162,8 +163,8 @@ Luca sa da GitHub quale issue ha in carico (assegnatario); bmad-ui non serve a d
 3. Atterra sulla **vista issue**: riquadro "Collegata a" con Epic › Story, stato, bloccata sì/no.
 4. Segue il link alla **scheda ticket/story**: checklist del plan in alto, poi dipendenze (dipende da / sblocca).
 5. Apre il **grafo dell'epic** dalla scheda ticket.
-6. **Climax:** capisce subito quale ticket è, a quale story/epic appartiene e da cosa dipende o cosa blocca.
-7. Dal link accanto a "Sblocca" apre **Impatto** [ASSUMPTION: posizione del link]: vede tutto ciò che dipende dalla story, anche in altri epic, e capisce se può bloccare altri lavori.
+6. **Climax:** capisce subito quale ticket è, a quale story/epic appartiene e da cosa dipende o cosa blocca. Schermata chiave: la vista issue (passo 3), dove "Collegata a" lo dice subito.
+7. Dal link accanto a "Sblocca" apre **Impatto**: vede tutto ciò che dipende dalla story, anche in altri epic, e capisce se può bloccare altri lavori.
 
 Fallimento: `#42` non trovato → messaggio + ricerca di nuovo / Sviluppo › Issue. Issue senza ticket → "Nessun ticket collegato" con uscita verso Manutenzione GitHub.
 
@@ -172,7 +173,8 @@ Fallimento: `#42` non trovato → messaggio + ricerca di nuovo / Sviluppo › Is
 1. Luca arriva alla scheda ticket/story (da `#42` via vista issue, o da ricerca).
 2. In alto vede la **checklist dei passi del plan**.
 3. Il resto (descrizione, verifica, requisiti, conflitti) è in sezioni chiuse.
-4. **Climax:** sa quali attività svolgere senza scorrere la scheda.
+4. In "Da leggere prima" trova spec e architettura da leggere prima di partire.
+5. **Climax:** sa quali attività svolgere e cosa leggere senza scorrere la scheda. Schermata chiave: la scheda ticket (passo 2).
 
 Fallimento: ticket senza plan → [ASSUMPTION] la scheda lo dice e mostra la story come riferimento.
 
@@ -182,13 +184,13 @@ Occasioni: abitudine settimanale, domanda di qualcuno, dopo merge/rilascio, prim
 
 1. Giulia apre bmad-ui nella pagina **Situazione**.
 2. In alto, tre misure allo stesso livello: epic, milestone, requisiti.
-3. Sotto, **Cosa è cambiato** dall'ultima visita (periodo modificabile).
-4. **Richiede attenzione**: lavoro bloccato, requisiti scoperti, decisioni recenti.
+3. Sotto, **Cosa è cambiato** dall'ultima visita (periodo modificabile): story chiuse e decisioni recenti.
+4. **Richiede attenzione**: lavoro bloccato e requisiti scoperti.
 5. Se serve, apre una misura nel dettaglio (epic con albero/kanban, milestone, requisiti).
-6. **Climax:** "sa cosa dire" — es. "siamo al 60% dell'epic 3, bloccati su X".
+6. **Climax:** "sa cosa dire" — es. "siamo al 60% dell'epic 3, bloccati su X". Schermata chiave: Situazione (passo 1), che contiene già le tre misure.
 7. Facoltativo: il segnale GitHub discreto la porta a Manutenzione GitHub.
 
-Fallimento: prima visita (nessuna "ultima visita") → [ASSUMPTION] periodo di ripiego proposto. Senza token → milestone e segnale GitHub spiegano cosa manca.
+Fallimento: prima visita (nessuna "ultima visita") → periodo di ripiego: ultimi 7 giorni. Senza token → milestone e segnale GitHub spiegano cosa manca.
 
 ### M1 — Marco (cliente): capire cosa si costruisce
 
@@ -207,12 +209,7 @@ Fallimento: documento del percorso mancante → [ASSUMPTION] il passo è segnala
 
 | Domanda | Stato |
 |---|---|
-| Contenuto esatto del dettaglio milestone | [ASSUMPTION] avanzamento (issue chiuse/aperte), scadenza se presente, issue per stato con story collegata, epic coinvolti |
 | Decisioni recenti in Situazione: rimando a Documentazione › Decisioni | Non bloccante; [ASSUMPTION] rimando, non duplicato |
-| Dove vive il glossario a richiesta | Non bloccante |
-| Periodo di ripiego alla prima visita (nessuna "ultima visita") | Non bloccante |
-| Il link condiviso dal PM al cliente apre la vista cliente? | Non bloccante |
 | Story nel periodo dentro "Cosa è cambiato" | Non bloccante |
-| Posizione di Impatto (Sviluppo, link accanto a "Sblocca") | [ASSUMPTION] da confermare nei wireframe |
 | Mobile e tablet | Rimandati |
 | Cambio repo/branch senza ripassare da Connect | Fuori scope, problema noto |
