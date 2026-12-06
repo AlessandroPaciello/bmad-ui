@@ -6,12 +6,21 @@ services:
   dev:
     image: mcr.microsoft.com/devcontainers/base:ubuntu@sha256:e15941f70f26542ef9b0ef4bb64f88b8ecdfe8c3372e730ab6e405792805e742
     command: sleep infinity
+    # Segreti locali (es. PENPOT_MCP_TOKEN per l'MCP di Penpot): .env è fuori dal repo
+    # e diventa ambiente del container, quindi lo vede anche il servizio opencode.
+    env_file:
+      - path: ../.env
+        required: false
     environment:
       # vite.config.ts ascolta su questo indirizzo: serve 0.0.0.0 perché la porta
       # pubblicata qui sotto arrivi al dev server.
       DEV_HOST: 0.0.0.0
     # Chrome headless usa /dev/shm: i 64 MB di default di Docker lo fanno crashare sulle pagine pesanti.
     shm_size: 1gb
+    # Nome stabile per raggiungere l'host dal container (Penpot MCP sulla 9001):
+    # su Linux host.docker.internal non esiste senza questa riga.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ..:/workspaces/bmad-ui:cached
       - gh:/home/vscode/.config/gh
