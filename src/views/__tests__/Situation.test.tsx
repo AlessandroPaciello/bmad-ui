@@ -112,6 +112,8 @@ describe('Situazione', () => {
     const p = build(files)
     const html = render(p, ready(p, [gh(9, { state: 'CLOSED', milestone: { number: 1, title: 'v1 MVP' }, labels: ['story'] }), gh(60, { milestone: { number: 1, title: 'v1 MVP' } })]))
     expect(html).toContain('v1 MVP')
+    expect(html).toContain('/o/r/main/milestone/1')
+    expect(html).toContain('/o/r/main/milestone"')
     expect(html).toContain('GitHub:')
     expect(html).toContain('disallineament')
     expect(html).toContain('/o/r/main/issues')

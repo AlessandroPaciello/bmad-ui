@@ -4,13 +4,14 @@ import type { IssuesState } from '../../state'
 import type { Project } from '../../lib/model'
 import { epicMeasure, milestoneMeasure, requirementsMeasure } from '../../lib/situation'
 import { Progress } from '../../components/ui'
+import { whyNoMilestones } from './why'
 
 /** Le tre misure allo stesso livello: epic, milestone, requisiti. Ognuna apre il suo dettaglio. */
 export function Measures({ project, issues, base }: { project: Project; issues: IssuesState; base: string }) {
   return (
     <div className="measures">
       <EpicMeasureCard project={project} base={base} />
-      <MilestoneMeasureCard issues={issues} />
+      <MilestoneMeasureCard issues={issues} base={base} />
       <RequirementsMeasureCard project={project} base={base} />
     </div>
   )
@@ -45,8 +46,7 @@ function EpicMeasureCard({ project, base }: { project: Project; base: string }) 
   )
 }
 
-function MilestoneMeasureCard({ issues }: { issues: IssuesState }) {
-  const base = '' // il dettaglio della milestone arriva con la sua pagina
+function MilestoneMeasureCard({ issues, base }: { issues: IssuesState; base: string }) {
   if (issues.kind !== 'ready') {
     return (
       <Measure id="m-milestone" title="Milestone" base={base}>
@@ -57,26 +57,16 @@ function MilestoneMeasureCard({ issues }: { issues: IssuesState }) {
   }
   const rows = milestoneMeasure(issues.report)
   return (
-    <Measure id="m-milestone" title="Milestone" aside={rows.length ? `${rows.length}` : undefined} base={base}>
+    <Measure id="m-milestone" title="Milestone" aside={rows.length ? `${rows.length}` : undefined} to="milestone" base={base}>
       {rows.slice(0, 3).map((r) => (
         <div key={r.number} className="measure-row">
-          <span className="ellipsis" title={r.title}>{r.title}</span>
+          <Link className="ellipsis" to={`${base}/milestone/${r.number}`} title={r.title}>{r.title}</Link>
           <Progress value={r.closed} total={r.total} />
         </div>
       ))}
       {rows.length === 0 && <p className="muted small">Nessuna issue ha una milestone.</p>}
     </Measure>
   )
-}
-
-/** Perché le milestone non si vedono. I dati letti dai file restano visibili nel resto della pagina. */
-function whyNoMilestones(issues: Exclude<IssuesState, { kind: 'ready' }>): string {
-  switch (issues.kind) {
-    case 'off': return `Le milestone vengono da GitHub, ma lo store dei ticket è «${issues.store}».`
-    case 'no-token': return 'Le milestone vengono dalle issue GitHub: senza token non si vedono.'
-    case 'error': return `Le issue non si leggono: ${issues.message}`
-    default: return 'Lettura delle milestone…'
-  }
 }
 
 function RequirementsMeasureCard({ project, base }: { project: Project; base: string }) {

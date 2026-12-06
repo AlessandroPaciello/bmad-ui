@@ -41,6 +41,21 @@ function fake(responses: (Response | (() => Response))[]) {
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } })
 
+describe('G1 — scadenza della milestone', () => {
+  it('legge dueOn quando c\'è e lo omette quando manca', async () => {
+    const { fn, calls } = fake([
+      json(page([
+        node(1, { milestone: { number: 1, title: 'v1', dueOn: '2026-12-20T00:00:00Z' } }),
+        node(2, { milestone: { number: 2, title: 'v2', dueOn: null } }),
+      ])),
+    ])
+    const res = await fetchIssues(target, TOKEN, { fetch: fn })
+    expect(res.issues[0].milestone).toEqual({ number: 1, title: 'v1', dueOn: '2026-12-20T00:00:00Z' })
+    expect(res.issues[1].milestone).toEqual({ number: 2, title: 'v2' })
+    expect(JSON.parse(String(calls[0].init.body)).query).toContain('milestone { number title dueOn }')
+  })
+})
+
 describe('G1 — fetchIssues', () => {
   it('unisce le pagine e mappa i campi', async () => {
     const { fn, calls } = fake([

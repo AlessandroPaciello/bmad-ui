@@ -257,6 +257,9 @@ th { font-weight: 600; background: var(--panel-2); position: sticky; top: 0; }
 .change-when { white-space: nowrap; }
 .github-signal { margin: .75rem 0 0; }
 .blocked-list { gap: .6rem; }
+.milestone-section { margin-top: 1rem; }
+.milestone-row { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; padding: .3rem 0; border-top: 1px solid var(--border); }
+.milestone-row:first-of-type { border-top: 0; }
 .blocked-why { gap: .5rem; margin-top: .15rem; }
 .view-tabs-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: .75rem; }
 .view-tabs-row .view-tabs { margin-bottom: 0; }

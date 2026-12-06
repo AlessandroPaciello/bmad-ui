@@ -17,6 +17,7 @@ import { TicketView } from './views/TicketView'
 import { Issues } from './views/Issues'
 import { IssueView } from './views/IssueView'
 import { ImpactView } from './views/ImpactView'
+import { MilestoneView } from './views/MilestoneView'
 import { Specs } from './views/Specs'
 import { Search } from './components/Search'
 
@@ -35,6 +36,8 @@ export function App() {
               <Route path="specs" element={<Specs />} />
               <Route path="graph" element={<Graph />} />
               <Route path="impact" element={<ImpactView />} />
+              <Route path="milestone" element={<MilestoneView />} />
+              <Route path="milestone/:number" element={<MilestoneView />} />
               <Route path="timeline" element={<Timeline />} />
               <Route path="agents" element={<Agents />} />
               <Route path="files/*" element={<Files />} />
