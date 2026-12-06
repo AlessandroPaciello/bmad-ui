@@ -8,6 +8,10 @@
         "chrome-devtools-mcp@latest"
       ],
       "env": {}
+    },
+    "penpot": {
+      "type": "http",
+      "url": "http://host.docker.internal:9001/mcp/stream?userToken=${PENPOT_MCP_TOKEN:-}"
     }
   }
 }
