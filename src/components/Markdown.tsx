@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { useReady } from '../state'
 import { dirname } from '../lib/model'
 import { fileHref, useBase } from './ui'
+import { withTerms } from './Glossary'
 
 /** Risolve un percorso relativo rispetto alla cartella del documento. */
 export function resolvePath(fromDir: string, href: string): string {
@@ -25,7 +26,8 @@ function preprocess(md: string) {
     .replace(/<\/frozen-after-approval>/g, '\n')
 }
 
-export function Markdown({ text, path }: { text: string; path: string }) {
+/** `glossary`: evidenzia i termini BMAD, con la spiegazione a richiesta (Percorso di lettura). */
+export function Markdown({ text, path, glossary }: { text: string; path: string; glossary?: boolean }) {
   const { project } = useReady()
   const base = useBase()
   const dir = dirname(path)
@@ -56,8 +58,18 @@ export function Markdown({ text, path }: { text: string; path: string }) {
       table({ children }) {
         return <div className="table-wrap"><table>{children}</table></div>
       },
+      ...(glossary
+        ? {
+            p({ children }) {
+              return <p>{withTerms(children)}</p>
+            },
+            li({ children }) {
+              return <li>{withTerms(children)}</li>
+            },
+          }
+        : {}),
     }),
-    [dir, known, base],
+    [dir, known, base, glossary],
   )
 
   return (

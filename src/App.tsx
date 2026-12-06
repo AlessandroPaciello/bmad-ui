@@ -18,6 +18,8 @@ import { Issues } from './views/Issues'
 import { IssueView } from './views/IssueView'
 import { ImpactView } from './views/ImpactView'
 import { MilestoneView } from './views/MilestoneView'
+import { ReadingView } from './views/ReadingView'
+import { OthersView } from './views/OthersView'
 import { Specs } from './views/Specs'
 import { Search } from './components/Search'
 
@@ -34,6 +36,9 @@ export function App() {
               <Route path="board" element={<Board />} />
               <Route path="trace" element={<Traceability />} />
               <Route path="specs" element={<Specs />} />
+              <Route path="reading" element={<ReadingView />} />
+              <Route path="reading/:step" element={<ReadingView />} />
+              <Route path="others" element={<OthersView />} />
               <Route path="graph" element={<Graph />} />
               <Route path="impact" element={<ImpactView />} />
               <Route path="milestone" element={<MilestoneView />} />

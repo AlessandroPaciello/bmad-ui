@@ -257,6 +257,21 @@ th { font-weight: 600; background: var(--panel-2); position: sticky; top: 0; }
 .change-when { white-space: nowrap; }
 .github-signal { margin: .75rem 0 0; }
 .blocked-list { gap: .6rem; }
+.term { background: none; border: 0; border-bottom: 1px dotted var(--accent); padding: 0; font: inherit; color: inherit; cursor: help; }
+.term:hover, .term[aria-expanded='true'] { background: var(--accent-soft); }
+.term-note { display: block; margin: .35rem 0; padding: .45rem .7rem; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; font-size: .88rem; }
+.reading { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.reading-steps { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .35rem; }
+.reading-steps a { display: flex; gap: .7rem; align-items: flex-start; padding: .6rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); color: var(--fg); }
+.reading-steps a:hover { text-decoration: none; border-color: var(--accent); }
+.reading-steps a.active { border: 2px solid var(--accent); padding: calc(.6rem - 1px) calc(.7rem - 1px); background: var(--accent-soft); }
+.reading-meta { display: block; margin-top: .1rem; }
+.step-no { flex: none; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid var(--border); font-size: .8rem; font-weight: 700; background: var(--panel); }
+.step-no.done { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.step-no.missing { border-color: var(--warning); color: var(--warning); }
+.reading-main h2 { margin-top: 0; }
+.reading-nav { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+@media (max-width: 860px) { .reading { grid-template-columns: minmax(0, 1fr); } }
 .matrix-gap { font-weight: 700; color: var(--warning); }
 .matrix-key { gap: .25rem 1rem; margin-top: .4rem; }
 .milestone-section { margin-top: 1rem; }

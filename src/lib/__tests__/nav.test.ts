@@ -15,7 +15,7 @@ describe('navSections', () => {
 
   it('ogni vista di prima è ancora raggiungibile dal menu', () => {
     const to = navSections('completa', true).flatMap((s) => s.items.flatMap((i) => [i.to, ...(i.also ?? [])]))
-    for (const route of ['', 'tree', 'board', 'milestone', 'trace', 'specs', 'graph', 'impact', 'timeline', 'agents', 'files', 'issues']) expect(to).toContain(route)
+    for (const route of ['', 'tree', 'board', 'milestone', 'trace', 'reading', 'specs', 'graph', 'impact', 'timeline', 'others', 'agents', 'files', 'issues']) expect(to).toContain(route)
   })
 
   it('le route non hanno doppioni', () => {
@@ -54,6 +54,17 @@ describe('isItemActive', () => {
     expect(isItemActive(files, 'files/_bmad-output/x.md')).toBe(true)
   })
 
+  it('Documentazione: Percorso di lettura, Decisioni, Altri documenti', () => {
+    const doc = navSections('completa', true).find((s) => s.title === 'Documentazione')!
+    expect(doc.items.map((i) => i.label)).toEqual(['Percorso di lettura', 'Decisioni', 'Altri documenti'])
+  })
+
+  it('la vecchia pagina Specifiche tiene acceso il Percorso di lettura', () => {
+    const reading = navSections('completa', true).flatMap((s) => s.items).find((i) => i.to === 'reading')!
+    expect(isItemActive(reading, 'specs')).toBe(true)
+    expect(isItemActive(reading, 'reading/2')).toBe(true)
+  })
+
   it('Milestone sta in Situazione, tra Epic e Requisiti', () => {
     const sit = navSections('completa', true).find((s) => s.title === 'Situazione')!
     expect(sit.items.map((i) => i.label)).toEqual(['Situazione', 'Epic', 'Milestone', 'Requisiti'])
@@ -68,9 +79,11 @@ describe('isItemActive', () => {
 describe('allowedInClient', () => {
   it('ammette home, specifiche e documenti; il resto no', () => {
     expect(allowedInClient('')).toBe(true)
+    expect(allowedInClient('reading')).toBe(true)
+    expect(allowedInClient('reading/3')).toBe(true)
     expect(allowedInClient('specs')).toBe(true)
     expect(allowedInClient('files/a.md')).toBe(true)
-    for (const r of ['tree', 'board', 'milestone', 'trace', 'graph', 'impact', 'timeline', 'agents', 'issues', 'ticket/e/1']) expect(allowedInClient(r)).toBe(false)
+    for (const r of ['tree', 'board', 'milestone', 'trace', 'graph', 'impact', 'timeline', 'others', 'agents', 'issues', 'ticket/e/1']) expect(allowedInClient(r)).toBe(false)
   })
 })
 
