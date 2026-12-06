@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useReady } from '../state'
 import { STATUS_LABEL } from '../lib/status'
 import { Badge, PageHeader, TYPE_ICON, ticketHref, useBase } from '../components/ui'
+import { EpicTabs } from '../components/EpicTabs'
 import { IssueChip } from '../components/IssueChip'
 import { DRIFT_INFO, type IssueReport } from '../lib/issues'
 import { blockInfo } from '../lib/blocking'
@@ -35,6 +36,7 @@ export function Board() {
 
   return (
     <>
+      <EpicTabs />
       <PageHeader title="Kanban" subtitle={`${tickets.length} ticket${blockedCount ? ` · ${blockedCount} bloccati` : ''}`}>
         <input className="small-input" placeholder="Filtra…" value={q} onChange={(e) => setQ(e.target.value)} />
         <select value={epic} onChange={(e) => setEpic(e.target.value)} aria-label="Epic">
