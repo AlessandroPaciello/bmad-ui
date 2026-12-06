@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useReady } from '../state'
 import { epicProgress, type Ticket } from '../lib/model'
@@ -12,20 +12,27 @@ export function Graph() {
   const base = useBase()
   const epics = project.initiatives.flatMap((i) => i.epics)
   const firstWithEdges = epics.find((e) => e.tickets.some((t) => t.after.length)) ?? epics[0]
-  // `?epic=<slug>` apre il grafo di quell'epic (link dalla scheda ticket)
+  // `?epic=<slug>` apre il grafo di quell'epic; `?ticket=<chiave>` evidenzia la story da cui si arriva (link dalla scheda ticket)
   const [params] = useSearchParams()
-  const requested = epics.find((e) => e.slug === params.get('epic'))
+  const current = project.tickets.get(params.get('ticket') ?? '')?.key
+  const requested = epics.find((e) => e.slug === params.get('epic')) ?? epics.find((e) => e.slug === project.tickets.get(params.get('ticket') ?? '')?.epicSlug)
   const [slug, setSlug] = useState(requested?.slug ?? firstWithEdges?.slug ?? ALL)
   const allMode = slug === ALL
   const tickets = useMemo(() => (allMode ? allTickets(project) : epics.find((e) => e.slug === slug)?.tickets ?? []), [allMode, slug, project])
   const layout = useMemo(() => layoutGraph(tickets), [tickets])
   const [hover, setHover] = useState<string>()
+  // Il grafo può essere più largo dello schermo: porta in vista la story da cui si arriva
+  useEffect(() => {
+    document.querySelector('.gnode-current')?.scrollIntoView({ block: 'center', inline: 'center' })
+  }, [current, slug])
   const epicOf = (t: Ticket) => epics.find((e) => e.slug === t.epicSlug)
   const epicNo = (t: Ticket) => epicOf(t)?.id ?? epics.findIndex((e) => e.slug === t.epicSlug) + 1
 
   if (!epics.length) return <Empty>Nessun epic trovato.</Empty>
   const pos = new Map(layout.nodes.map((n) => [n.t.key, n]))
-  const related = (k: string) => !hover || k === hover || layout.edges.some((e) => (e.from.key === hover && e.to.key === k) || (e.to.key === hover && e.from.key === k))
+  // Senza mouse sopra, le dipendenze evidenziate sono quelle della story da cui si arriva
+  const focus = hover ?? current
+  const related = (k: string) => !focus || k === focus || layout.edges.some((e) => (e.from.key === focus && e.to.key === k) || (e.to.key === focus && e.from.key === k))
   const closed = layout.nodes.some((n) => n.t.status === 'done' || n.t.status === 'dropped')
 
   return (
@@ -69,7 +76,7 @@ export function Graph() {
                 const a = pos.get(e.from.key)!
                 const b = pos.get(e.to.key)!
                 const x1 = a.x + NODE_W, y1 = a.y + NODE_H / 2, x2 = b.x, y2 = b.y + NODE_H / 2
-                const on = !hover || e.from.key === hover || e.to.key === hover
+                const on = !focus || e.from.key === focus || e.to.key === focus
                 return (
                   <path key={i} d={`M${x1},${y1} C${x1 + 35},${y1} ${x2 - 35},${y2} ${x2 - 1},${y2}`} className={`edge ${on ? 'on' : 'off'}`} markerEnd="url(#arr)" />
                 )
@@ -81,7 +88,8 @@ export function Graph() {
                 <Link
                   key={t.key}
                   to={ticketHref(base, t)}
-                  className={`gnode st-border-${t.status} ${isClosed ? 'gnode-closed' : ''} ${related(t.key) ? '' : 'dim'}`}
+                  className={`gnode st-border-${t.status} ${isClosed ? 'gnode-closed' : ''} ${related(t.key) ? '' : 'dim'} ${t.key === current ? 'gnode-current' : ''}`}
+                  aria-current={t.key === current ? 'true' : undefined}
                   style={{ left: x, top: y, width: NODE_W, height: NODE_H }}
                   onMouseEnter={() => setHover(t.key)}
                   onMouseLeave={() => setHover(undefined)}
@@ -89,7 +97,7 @@ export function Graph() {
                   onBlur={() => setHover(undefined)}
                 >
                   <div className="row small">
-                    <span className="muted">{allMode && `E${epicNo(t)} · `}#{t.id}</span>
+                    <span className="muted">{allMode && `E${epicNo(t)} · `}#{t.id}{t.key === current && <><span aria-hidden="true"> ▣</span><span className="sr-only"> story corrente</span></>}</span>
                     <span className="grow" />
                     <StatusBadge status={t.status} raw={t.rawStatus} />
                   </div>
@@ -99,6 +107,7 @@ export function Graph() {
             })}
           </div>
           {closed && <p className="muted small legend">Attenuati: ticket chiusi (fatto o abbandonato); passaci sopra per leggerli.</p>}
+          {current && <p className="muted small legend">▣ Bordo spesso: la story da cui sei arrivato; sono evidenziate le sue dipendenze. <Link to={`${base}/impact?ticket=${encodeURIComponent(current)}`}>Impatto a valle →</Link></p>}
         </section>
       ) : (
         <p className="muted">Nessuna dipendenza <code>after</code> dichiarata {allMode ? 'nell\'initiative' : 'in questo epic'}.</p>

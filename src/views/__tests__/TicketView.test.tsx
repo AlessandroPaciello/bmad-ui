@@ -72,6 +72,15 @@ describe('TicketView', () => {
     expect(html).toContain('/o/r/main/graph?epic=epic-a')
   })
 
+  it('"Impatto a valle" sta accanto a "Sblocca" e porta alla vista Impatto di questa story', () => {
+    const sblocca = html.indexOf('>Sblocca</h3>')
+    const impatto = html.indexOf('Impatto a valle')
+    expect(sblocca).toBeGreaterThan(-1)
+    expect(impatto).toBeGreaterThan(sblocca)
+    expect(impatto - sblocca).toBeLessThan(250)
+    expect(html).toContain('/o/r/main/impact?ticket=epic-a%232')
+  })
+
   it('"Da leggere prima": SPEC e architettura dell\'epic', () => {
     expect(html).toContain('Da leggere prima')
     expect(html).toContain('SPEC X')

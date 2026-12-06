@@ -36,7 +36,7 @@ export function Board() {
 
   return (
     <>
-      <EpicTabs />
+      <EpicTabs epic={epic || undefined} />
       <PageHeader title="Kanban" subtitle={`${tickets.length} ticket${blockedCount ? ` · ${blockedCount} bloccati` : ''}`}>
         <input className="small-input" placeholder="Filtra…" value={q} onChange={(e) => setQ(e.target.value)} />
         <select value={epic} onChange={(e) => setEpic(e.target.value)} aria-label="Epic">
