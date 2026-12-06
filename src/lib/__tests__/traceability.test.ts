@@ -176,6 +176,18 @@ describe('gruppi e filtri della catena', () => {
     expect(rows.map((r) => [r.req.id, isCovered(r)])).toEqual([['R1', true], ['R2', true], ['R3', true], ['R4', false], ['R5', true]])
   })
 
+  it('una story in lavorazione o in review basta perché il requisito sia in corso, anche senza story fatte', () => {
+    for (const status of ['in-progress', 'review']) {
+      const q = build({
+        [`${O}/initiative-x.md`]: `---\ntype: initiative\ntitle: X\n---\n\n## Requirements\n\n1. **R1 (FR1):** Uno.\n`,
+        [`${T}/tickets.toml`]: `[[epic]]\nid = 1\nslug = "epic-a"\ntitle = "A"\ncovers = ["R1"]\n`,
+        [`${EA}/epic-a.md`]: `---\ntype: epic\ntitle: A\nparent: initiative-x\n---\n`,
+        [`${EA}/tickets/s1.md`]: story(1, status, 'R1'),
+      })
+      expect(rowGroup(buildChain(q.initiatives[0], q, [])[0])).toBe('active')
+    }
+  })
+
   it('i conteggi sommano al totale e il filtro "tutti" non toglie niente', () => {
     const c = chainCounts(rows)
     expect(c).toEqual({ all: 5, uncovered: 1, notStarted: 2, active: 1, done: 1 })

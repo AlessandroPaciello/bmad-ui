@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { parseViewMode, type ViewMode } from './lib/nav'
 
 const KEY = 'bmad-ui.view'
@@ -54,4 +54,14 @@ export function useViewMode(): [ViewMode, (mode: ViewMode) => void] {
   )
 
   return [mode, choose]
+}
+
+/** Cosa il layout del repository passa alle pagine: la vista scelta. */
+export interface LayoutContext {
+  mode: ViewMode
+}
+
+/** La vista (cliente o completa) dentro una pagina del repository; "completa" se non c'è un layout intorno. */
+export function useLayoutMode(): ViewMode {
+  return useOutletContext<LayoutContext | undefined>()?.mode ?? 'completa'
 }

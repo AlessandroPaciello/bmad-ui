@@ -7,6 +7,7 @@ import {
   filterRows,
   isCovered,
   requirementNumber,
+  requirementTitle,
   unmatchedCapabilities,
   type CapabilitySet,
   type ChainProgress,
@@ -161,7 +162,7 @@ function ChainCard({ row, init, base, open, onToggle }: { row: ChainRow; init: I
         ) : (
           <Badge tone="warning" title={`Nessuna ${missingCap} nella SPEC`}>capability non trovata</Badge>
         )}
-        <span className="chain-title muted small">{summaryText(req.text)}</span>
+        <span className="chain-title muted small">{requirementTitle(req.text)}</span>
         <span className="grow" />
         {covered ? <Badge tone={PROGRESS_TONE[row.progress]}>{PROGRESS_LABEL[row.progress]}</Badge> : <Badge tone="warning"><span aria-hidden="true">! </span>non coperto</Badge>}
         <span className="muted small">{storyText}</span>
@@ -244,10 +245,4 @@ function ChainCard({ row, init, base, open, onToggle }: { row: ChainRow; init: I
       </div>
     </details>
   )
-}
-
-/** Prima riga del requisito, senza markdown e accorciata: sta nel riepilogo della riga chiusa. */
-function summaryText(text: string): string {
-  const line = (text.split(/\r?\n/).find((l) => l.trim()) ?? '').replace(/[*_`#>]/g, '').trim()
-  return line.length > 90 ? line.slice(0, 89).trimEnd() + '…' : line
 }
