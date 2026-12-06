@@ -15,6 +15,7 @@ import { Agents } from './views/Agents'
 import { Files } from './views/Files'
 import { TicketView } from './views/TicketView'
 import { Issues } from './views/Issues'
+import { IssueView } from './views/IssueView'
 import { Specs } from './views/Specs'
 import { Search } from './components/Search'
 
@@ -37,6 +38,7 @@ export function App() {
               <Route path="files/*" element={<Files />} />
               <Route path="ticket/:epic/:id" element={<TicketView />} />
               <Route path="issues" element={<Issues />} />
+              <Route path="issue/:number" element={<IssueView />} />
             </Route>
             <Route path="/:owner/:repo" element={<DefaultBranch />} />
             <Route path="*" element={<Navigate to="/" replace />} />

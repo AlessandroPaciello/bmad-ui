@@ -305,9 +305,15 @@ th { font-weight: 600; background: var(--panel-2); position: sticky; top: 0; }
 /* Search */
 .search { position: relative; }
 .search input { width: 100%; }
-.search-results { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; width: 380px; max-width: 90vw; max-height: 60vh; overflow: auto; list-style: none; margin: 0; padding: .3rem; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 30px rgb(0 0 0 / .18); }
+.search-results { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; max-height: 60vh; overflow: auto; list-style: none; margin: 0; padding: .3rem; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 30px rgb(0 0 0 / .18); }
 .search-results li { padding: .4rem .55rem; border-radius: 6px; cursor: pointer; }
 .search-results li.sel, .search-results li:hover { background: var(--accent-soft); }
+.search-empty { padding: .6rem .75rem; display: grid; gap: .2rem; }
+.issue-facts { margin: -.25rem 0 1rem; gap: .5rem; }
+.linked-card { border-width: 2px; }
+.linked-card h2 { margin: 0 0 .5rem; letter-spacing: .04em; }
+.linked-where { font-size: 1.05rem; margin: 0 0 .5rem; }
+.crumbs { margin: 0 0 .35rem; }
 
 /* Connect & loading */
 .center-screen { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
