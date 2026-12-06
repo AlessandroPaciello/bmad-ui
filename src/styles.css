@@ -241,6 +241,23 @@ th { font-weight: 600; background: var(--panel-2); position: sticky; top: 0; }
 /* Nodi chiusi attenuati; hover e focus li riportano pieni. */
 .gnode-closed { opacity: .45; }
 .gnode-current { border-width: 3px; padding: calc(.35rem - 2px) calc(.55rem - 2px); }
+.measures { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.empty + .measures { margin-top: 1rem; }
+.measure { display: flex; flex-direction: column; margin-bottom: 0; }
+.measure-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; margin-bottom: .5rem; }
+.measure-head h2 { margin: 0; }
+.measure-body { display: grid; gap: .55rem; flex: 1; align-content: start; }
+.measure-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: .75rem; align-items: center; font-size: .9rem; }
+.measure-link { margin: .75rem 0 0; font-size: .9rem; }
+.situation-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1rem; align-items: start; }
+.situation-cols > .card { margin-bottom: 0; }
+.period select { font-size: .85rem; }
+.changes { gap: .5rem; }
+.change { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline; }
+.change-when { white-space: nowrap; }
+.github-signal { margin: .75rem 0 0; }
+.blocked-list { gap: .6rem; }
+.blocked-why { gap: .5rem; margin-top: .15rem; }
 .view-tabs-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: .75rem; }
 .view-tabs-row .view-tabs { margin-bottom: 0; }
 .impact-summary { font-size: 1.05rem; margin: 0 0 1rem; }
