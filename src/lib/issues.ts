@@ -13,7 +13,8 @@ export interface GhIssue {
   state: 'OPEN' | 'CLOSED'
   stateReason?: 'COMPLETED' | 'NOT_PLANNED' | 'DUPLICATE' | 'REOPENED'
   labels: string[]
-  milestone?: { number: number; title: string }
+  /** `dueOn` è la scadenza della milestone (ISO), se impostata */
+  milestone?: { number: number; title: string; dueOn?: string }
   parent?: number
   blockedBy: number[]
   assignees: string[]
@@ -40,7 +41,7 @@ const QUERY = `query($o: String!, $r: String!, $after: String) {
       nodes {
         number title url state stateReason updatedAt
         labels(first: 50) { nodes { name } }
-        milestone { number title }
+        milestone { number title dueOn }
         parent { number }
         blockedBy(first: 50) { nodes { number } }
         assignees(first: 10) { nodes { login } }
@@ -57,7 +58,7 @@ interface RawIssue {
   stateReason: GhIssue['stateReason'] | null
   updatedAt: string
   labels: { nodes: { name: string }[] }
-  milestone: { number: number; title: string } | null
+  milestone: { number: number; title: string; dueOn?: string | null } | null
   parent: { number: number } | null
   blockedBy: { nodes: { number: number }[] }
   assignees: { nodes: { login: string }[] }
@@ -135,7 +136,7 @@ function toIssue(n: RawIssue): GhIssue {
     state: n.state,
     ...(n.stateReason ? { stateReason: n.stateReason } : {}),
     labels: n.labels.nodes.map((l) => l.name),
-    ...(n.milestone ? { milestone: { number: n.milestone.number, title: n.milestone.title } } : {}),
+    ...(n.milestone ? { milestone: { number: n.milestone.number, title: n.milestone.title, ...(n.milestone.dueOn ? { dueOn: n.milestone.dueOn } : {}) } } : {}),
     ...(n.parent ? { parent: n.parent.number } : {}),
     blockedBy: n.blockedBy.nodes.map((b) => b.number),
     assignees: n.assignees.nodes.map((a) => a.login),

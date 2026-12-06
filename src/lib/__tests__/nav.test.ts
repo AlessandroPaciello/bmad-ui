@@ -15,7 +15,7 @@ describe('navSections', () => {
 
   it('ogni vista di prima è ancora raggiungibile dal menu', () => {
     const to = navSections('completa', true).flatMap((s) => s.items.flatMap((i) => [i.to, ...(i.also ?? [])]))
-    for (const route of ['', 'tree', 'board', 'trace', 'specs', 'graph', 'impact', 'timeline', 'agents', 'files', 'issues']) expect(to).toContain(route)
+    for (const route of ['', 'tree', 'board', 'milestone', 'trace', 'specs', 'graph', 'impact', 'timeline', 'agents', 'files', 'issues']) expect(to).toContain(route)
   })
 
   it('le route non hanno doppioni', () => {
@@ -54,6 +54,11 @@ describe('isItemActive', () => {
     expect(isItemActive(files, 'files/_bmad-output/x.md')).toBe(true)
   })
 
+  it('Milestone sta in Situazione, tra Epic e Requisiti', () => {
+    const sit = navSections('completa', true).find((s) => s.title === 'Situazione')!
+    expect(sit.items.map((i) => i.label)).toEqual(['Situazione', 'Epic', 'Milestone', 'Requisiti'])
+  })
+
   it('Impatto sta in Sviluppo, tra Grafo e File', () => {
     const dev = navSections('completa', true).find((s) => s.title === 'Sviluppo')!
     expect(dev.items.map((i) => i.label)).toEqual(['Issue', 'Grafo dipendenze', 'Impatto', 'File'])
@@ -65,7 +70,7 @@ describe('allowedInClient', () => {
     expect(allowedInClient('')).toBe(true)
     expect(allowedInClient('specs')).toBe(true)
     expect(allowedInClient('files/a.md')).toBe(true)
-    for (const r of ['tree', 'board', 'trace', 'graph', 'impact', 'timeline', 'agents', 'issues', 'ticket/e/1']) expect(allowedInClient(r)).toBe(false)
+    for (const r of ['tree', 'board', 'milestone', 'trace', 'graph', 'impact', 'timeline', 'agents', 'issues', 'ticket/e/1']) expect(allowedInClient(r)).toBe(false)
   })
 })
 

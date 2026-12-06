@@ -4,7 +4,7 @@
  *
  * Le route restano quelle di sempre (`tree`, `board`, `trace`…): il menu le raggruppa
  * ma non le rinomina, così i link esistenti continuano a funzionare. Le voci
- * del menu finale che non hanno ancora una vista (Milestone, Percorso di lettura,
+ * del menu finale che non hanno ancora una vista (Percorso di lettura,
  * Altri documenti, Manutenzione GitHub) entrano nelle fette successive.
  */
 
@@ -32,6 +32,7 @@ const FULL: NavSection[] = [
     items: [
       { to: '', label: 'Situazione', icon: '◎' },
       { to: 'tree', label: 'Epic', icon: '☷', also: ['board'] },
+      { to: 'milestone', label: 'Milestone', icon: '⚑' },
       { to: 'trace', label: 'Requisiti', icon: '⊞' },
     ],
   },
