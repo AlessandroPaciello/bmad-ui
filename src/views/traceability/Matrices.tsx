@@ -39,7 +39,7 @@ export function Matrices({ init, base }: { init: Initiative; base: string }) {
                     </td>
                     {init.epics.map((e) => (
                       <td key={e.slug} className={`${e.covers.includes(r) ? `hit st-bg-${e.status}` : ''} ${e.slug === epic?.slug ? 'sel' : ''}`}>
-                        {e.covers.includes(r) ? '●' : ''}
+                        <Cell epic={e} covered={e.covers.includes(r)} gap={n === 0} />
                       </td>
                     ))}
                   </tr>
@@ -50,6 +50,9 @@ export function Matrices({ init, base }: { init: Initiative; base: string }) {
         </div>
         <div className="legend small muted">
           {init.epics.map((e) => <span key={e.slug}><strong>E{e.id ?? e.order + 1}</strong> {e.title}</span>)}
+        </div>
+        <div className="legend small muted matrix-key" aria-label="Legenda">
+          <span>– nessuno</span><span>○ epic non iniziato</span><span>◉ epic in corso</span><span>● epic fatto</span><span>! buco: nessun epic lo copre</span>
         </div>
       </section>
 
@@ -70,6 +73,22 @@ export function Matrices({ init, base }: { init: Initiative; base: string }) {
       )}
     </>
   )
+}
+
+/** Cella requisito × epic: il simbolo dice lo stato dell'epic che lo copre; `!` segna il buco. Anche a parole per chi non vede i simboli. */
+function Cell({ epic, covered, gap }: { epic: Epic; covered: boolean; gap: boolean }) {
+  if (covered) {
+    const done = epic.status === 'done'
+    const active = epic.status === 'in-progress' || epic.status === 'review'
+    return (
+      <>
+        <span aria-hidden="true">{done ? '●' : active ? '◉' : '○'}</span>
+        <span className="sr-only">coperto, epic {done ? 'fatto' : active ? 'in corso' : 'non iniziato'}</span>
+      </>
+    )
+  }
+  if (gap) return <><span aria-hidden="true" className="matrix-gap">!</span><span className="sr-only">buco: nessun epic lo copre</span></>
+  return <><span aria-hidden="true" className="muted">–</span><span className="sr-only">non coperto da questo epic</span></>
 }
 
 function EpicMatrix({ epic, base }: { epic: Epic; base: string }) {
