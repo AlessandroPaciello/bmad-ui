@@ -207,6 +207,12 @@ export function buildChain(init: Initiative, project: Project, capabilities: Cap
   })
 }
 
+/** Prima riga del requisito, senza markdown e accorciata: un titolo per le righe chiuse e gli elenchi. */
+export function requirementTitle(text: string, max = 90): string {
+  const line = (text.split(/\r?\n/).find((l) => l.trim()) ?? '').replace(/[*_`#>]/g, '').trim()
+  return line.length > max ? line.slice(0, max - 1).trimEnd() + '…' : line
+}
+
 /** Un requisito è coperto se almeno un epic lo elenca in `covers` o ha un requisito che lo eredita. */
 export function isCovered(row: ChainRow): boolean {
   return row.coveringEpics.length > 0 || row.epicReqs.length > 0
@@ -217,12 +223,16 @@ export type RowFilter = 'all' | 'uncovered' | 'notStarted' | 'active' | 'done'
 
 export const ROW_FILTERS: RowFilter[] = ['all', 'uncovered', 'notStarted', 'active', 'done']
 
-/** In quale gruppo cade il requisito: non coperto; coperto ma senza story fatte; in corso; fatto. */
+/** Il lavoro è partito: almeno una story fatta, oppure una in lavorazione o in review. */
+export function isStarted(row: ChainRow): boolean {
+  return row.done > 0 || row.tickets.some((t) => t.status === 'in-progress' || t.status === 'review')
+}
+
+/** In quale gruppo cade il requisito: non coperto; coperto ma non partito; in corso; fatto. */
 export function rowGroup(row: ChainRow): Exclude<RowFilter, 'all'> {
   if (!isCovered(row)) return 'uncovered'
   if (row.progress === 'done') return 'done'
-  if (row.progress === 'active') return 'active'
-  return 'notStarted'
+  return isStarted(row) ? 'active' : 'notStarted'
 }
 
 export function filterRows(rows: ChainRow[], f: RowFilter): ChainRow[] {

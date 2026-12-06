@@ -2,10 +2,10 @@ import { useEffect, type ReactNode } from 'react'
 import { HashRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ProjectProvider, useProject } from './state'
 import { allowedInClient, isItemActive, navSections } from './lib/nav'
-import { useViewMode } from './viewMode'
+import { useViewMode, type LayoutContext } from './viewMode'
 import { Connect } from './views/Connect'
 import { Unlock } from './views/Unlock'
-import { Situation } from './views/Situation'
+import { Home } from './views/Home'
 import { TreeView } from './views/TreeView'
 import { Board } from './views/Board'
 import { Traceability } from './views/Traceability'
@@ -31,7 +31,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<Connect />} />
             <Route path="/:owner/:repo/:ref" element={<RepoLayout />}>
-              <Route index element={<Situation />} />
+              <Route index element={<Home />} />
               <Route path="tree" element={<TreeView />} />
               <Route path="board" element={<Board />} />
               <Route path="trace" element={<Traceability />} />
@@ -149,7 +149,7 @@ function RepoLayout() {
         </div>
       </aside>
       <main className="content">
-        <Outlet />
+        <Outlet context={{ mode } satisfies LayoutContext} />
       </main>
     </div>
   )

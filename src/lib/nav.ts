@@ -61,8 +61,8 @@ const FULL: NavSection[] = [
 ]
 
 /**
- * Vista cliente: solo due voci. "Percorso di lettura" è quello vero; "A che punto siamo" mostra per ora
- * la Situazione, finché non esiste la sua pagina semplificata (fetta 8).
+ * Vista cliente: solo due voci. "A che punto siamo" è la pagina iniziale nella Vista cliente (una versione
+ * semplificata della Situazione); "Percorso di lettura" è lo stesso della vista completa.
  */
 const CLIENT: NavSection[] = [
   {
