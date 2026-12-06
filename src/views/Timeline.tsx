@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useReady } from '../state'
 import { dirname, type MemlogEntry } from '../lib/model'
-import { DocLink, PageHeader, fileHref, useBase } from '../components/ui'
+import { DocLink, EmptyState, PageHeader, fileHref, useBase } from '../components/ui'
 
 const TAG_TONE: Record<string, string> = {
   decision: 'info', constraint: 'warning', direction: 'info', event: 'neutral', assumption: 'warning', capability: 'success',
@@ -80,7 +80,15 @@ export function Timeline() {
               </ul>
             </section>
           ))}
-          {!groups.length && <p className="muted">Nessuna voce.</p>}
+          {!groups.length && (
+            tags.length || q ? (
+              <EmptyState title="Nessuna voce con questi filtri" exits={[{ label: 'Azzera i filtri', primary: true, onClick: () => { setTags([]); setQ('') } }, { label: 'Documenti per data', onClick: () => setTab('docs') }]} />
+            ) : (
+              <EmptyState title="Nessuna voce nei memlog" exits={[{ label: 'Documenti per data', primary: true, onClick: () => setTab('docs') }, { label: 'Sfoglia i file', to: `${base}/files` }]}>
+                I diari delle decisioni sono i file <code>.memlog.md</code>: qui non ce n'è nessuno con voci.
+              </EmptyState>
+            )
+          )}
         </>
       ) : (
         <section className="card">

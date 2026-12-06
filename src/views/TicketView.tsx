@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { useReady } from '../state'
 import { blockInfo, depLabel, waitingOn } from '../lib/blocking'
 import { DocView } from '../components/DocViewer'
-import { Empty, fileHref, ticketHref, useBase } from '../components/ui'
+import { EmptyState, fileHref, ticketHref, useBase } from '../components/ui'
+import { focusSearch } from '../components/Search'
 import { readFirst } from '../lib/readFirst'
 import { TicketHeader } from './ticket/TicketHeader'
 import { VerifyCard, WorkCard } from './ticket/WorkCards'
@@ -23,7 +24,16 @@ export function TicketView() {
   const t = epic?.tickets.find((x) => String(x.id) === id)
   const [tab, setTab] = useState<'story' | 'plan'>()
 
-  if (!epic || !t) return <Empty>Ticket non trovato.</Empty>
+  if (!epic || !t) {
+    return (
+      <EmptyState
+        title="Ticket non trovato"
+        exits={[{ label: 'Apri gli epic', to: `${base}/tree`, primary: true }, { label: 'Cerca di nuovo', onClick: focusSearch }]}
+      >
+        Non c'è un ticket con questo indirizzo in questo branch. Può essere stato rinominato o spostato: cercalo per titolo o numero.
+      </EmptyState>
+    )
+  }
   const current = tab ?? (t.doc ? 'story' : 'plan')
   const dependents = [...project.tickets.values()].filter((x) => x.deps.some((d) => d.kind === 'ticket' && d.key === t.key))
   const epics = init?.epics ?? []

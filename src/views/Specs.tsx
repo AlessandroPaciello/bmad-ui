@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useReady } from '../state'
 import type { DocKind } from '../lib/model'
 import { artifactGroups, buildSpecs, type SpecEntry } from '../lib/specs'
-import { Badge, Empty, PageHeader, Stat, useBase } from '../components/ui'
+import { Badge, EmptyState, PageHeader, Stat, useBase } from '../components/ui'
 import { DocRow } from '../components/DocRow'
 import { Architecture } from './specs/Architecture'
 import { Artifacts } from './specs/Artifacts'
@@ -25,7 +25,9 @@ export function Specs() {
     return (
       <>
         <PageHeader title="Specifiche" subtitle="Contratto, architettura, UX e review per initiative" />
-        <Empty>Nessuna initiative trovata.</Empty>
+        <EmptyState title="Nessuna initiative trovata" exits={[{ label: 'Apri il percorso di lettura', to: `${base}/reading`, primary: true }, { label: 'Sfoglia i file', to: `${base}/files` }]}>
+          Senza una initiative non ci sono contratto, architettura o UX da elencare.
+        </EmptyState>
         <Artifacts groups={artifacts} base={base} />
       </>
     )

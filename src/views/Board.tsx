@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useReady } from '../state'
 import { STATUS_LABEL } from '../lib/status'
-import { Badge, PageHeader, TYPE_ICON, ticketHref, useBase } from '../components/ui'
+import { Badge, EmptyState, PageHeader, TYPE_ICON, ticketHref, useBase } from '../components/ui'
 import { EpicTabs } from '../components/EpicTabs'
 import { IssueChip } from '../components/IssueChip'
 import { DRIFT_INFO, type IssueReport } from '../lib/issues'
@@ -33,6 +33,17 @@ export function Board() {
   const types = [...new Set(epics.flatMap((e) => e.tickets.map((t) => t.type)))]
   // I bloccati stanno davanti: sono la ragione per cui si apre la board, e a destra finirebbero fuori schermo.
   const cols = ORDER.filter((s) => s === 'blocked' ? blockedCount > 0 : s !== 'dropped' || tickets.some((t) => t.status === s))
+
+  if (!epics.some((e) => e.tickets.length)) {
+    return (
+      <>
+        <EpicTabs />
+        <EmptyState title="Nessun ticket" exits={[{ label: 'Apri il percorso di lettura', to: `${base}/reading`, primary: true }, { label: 'Sfoglia i file', to: `${base}/files` }]}>
+          Il Kanban mostra le story di un epic: senza ticket non ci sono colonne da riempire.
+        </EmptyState>
+      </>
+    )
+  }
 
   return (
     <>

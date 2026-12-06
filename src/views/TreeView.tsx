@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useReady } from '../state'
 import { epicProgress, type Initiative } from '../lib/model'
 import { EpicTabs } from '../components/EpicTabs'
-import { DocLink, Empty, PageHeader, Progress, StatusBadge, TicketLine, fileHref, useBase } from '../components/ui'
+import { DocLink, EmptyState, PageHeader, Progress, StatusBadge, TicketLine, fileHref, useBase } from '../components/ui'
 
 export function TreeView() {
   const { project } = useReady()
@@ -13,7 +13,16 @@ export function TreeView() {
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }))
   const all = (v: boolean) => setOpen(Object.fromEntries(project.initiatives.flatMap((i) => i.epics.map((e) => [e.slug, v]))))
 
-  if (!project.initiatives.length) return <><EpicTabs /><Empty>Nessuna initiative trovata.</Empty></>
+  if (!project.initiatives.length) {
+    return (
+      <>
+        <EpicTabs />
+        <EmptyState title="Nessuna initiative trovata" exits={[{ label: 'Apri il percorso di lettura', to: `${base}/reading`, primary: true }, { label: 'Sfoglia i file', to: `${base}/files` }]}>
+          Senza una initiative non ci sono epic da mostrare: il viewer cerca file markdown con <code>type: initiative</code> in <code>{project.outputFolder}</code>.
+        </EmptyState>
+      </>
+    )
+  }
 
   return (
     <>
