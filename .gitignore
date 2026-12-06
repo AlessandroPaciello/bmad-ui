@@ -6,3 +6,7 @@ dist
 # Skill degli agenti: non committate, si ripristinano da skills-lock.json con `npx skills install`
 .agents/skills/
 .claude/skills/
+
+# Spec e piani di lavoro: restano in locale, fuori dal repo
+spec/
+tasks/

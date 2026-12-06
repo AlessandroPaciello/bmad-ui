@@ -1,6 +1,6 @@
 // Smoke test opzionale su un checkout locale di un progetto BMAD:
 //   BMAD_REPO=/percorso/al/repo npm test
-// Le asserzioni `page-builder` valgono per AlessandroPaciello/page-builder@develop (vedi spec/SPEC-parser-v7.md).
+// Le asserzioni `page-builder` valgono per AlessandroPaciello/page-builder@develop.
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
