@@ -28,12 +28,15 @@ export function Relations({ t, epic, epics, project, base, block, deps, dependen
       )}
       <h3>Aspetta</h3>
       {deps.length ? <WaitingList waiting={deps} project={project} base={base} /> : <p className="muted small">Nessuna dipendenza.</p>}
-      <h3>Sblocca</h3>
+      <div className="row wrap relations-head">
+        <h3>Sblocca</h3>
+        <Link className="small" to={`${base}/impact?ticket=${encodeURIComponent(t.key)}`}>Impatto a valle →</Link>
+      </div>
       {dependents.length ? dependents.map((d) => (
         <div key={d.key}><Link to={ticketHref(base, d)}>{d.epicSlug !== t.epicSlug ? `${epics.find((e) => e.slug === d.epicSlug)?.title ?? d.epicSlug} · ` : ''}#{d.id} {d.title}</Link> <StatusBadge status={d.status} /></div>
       )) : <p className="muted small">Nessun ticket dipende da questo.</p>}
       <p className="relations-links">
-        <Link to={`${base}/graph?epic=${encodeURIComponent(epic.slug)}`}>Grafo dell'epic →</Link>
+        <Link to={`${base}/graph?epic=${encodeURIComponent(epic.slug)}&ticket=${encodeURIComponent(t.key)}`}>Grafo dell'epic →</Link>
       </p>
     </section>
   )
