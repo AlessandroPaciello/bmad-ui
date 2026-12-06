@@ -6,6 +6,8 @@ import { useViewMode, type LayoutContext } from './viewMode'
 import { Connect } from './views/Connect'
 import { Unlock } from './views/Unlock'
 import { Home } from './views/Home'
+import { LoadingScreen } from './views/LoadingScreen'
+import { PageNotFound } from './views/PageNotFound'
 import { TreeView } from './views/TreeView'
 import { Board } from './views/Board'
 import { Traceability } from './views/Traceability'
@@ -50,6 +52,7 @@ export function App() {
               <Route path="maintenance" element={<Maintenance />} />
               <Route path="issues" element={<IssuesRedirect />} />
               <Route path="issue/:number" element={<IssueView />} />
+              <Route path="*" element={<PageNotFound />} />
             </Route>
             <Route path="/:owner/:repo" element={<DefaultBranch />} />
             <Route path="*" element={<Navigate to="/" replace />} />
@@ -75,7 +78,8 @@ function DefaultBranch() {
     load({ owner, repo }).then((r) => r && nav(`/${r.owner}/${r.repo}/${encodeURIComponent(r.ref)}`, { replace: true }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [owner, repo])
-  return <LoadingScreen state={state} />
+  const retry = () => load({ owner, repo }).then((r) => r && nav(`/${r.owner}/${r.repo}/${encodeURIComponent(r.ref)}`, { replace: true }))
+  return <LoadingScreen state={state} onRetry={retry} target={`${owner}/${repo}`} />
 }
 
 function RepoLayout() {
@@ -92,7 +96,7 @@ function RepoLayout() {
   }, [owner, name, ref])
 
   const ready = state.kind === 'ready' && project && repo && repo.ref === ref && repo.owner.toLowerCase() === owner.toLowerCase()
-  if (!ready) return <LoadingScreen state={state} />
+  if (!ready) return <LoadingScreen state={state} onRetry={() => load({ owner, repo: name, ref }, { force: true })} target={`${owner}/${name}@${ref}`} />
 
   const base = `/${owner}/${name}/${encodeURIComponent(ref)}`
   // Nella Vista cliente le superfici fuori dal suo menu non esistono: si torna alla pagina iniziale.
@@ -151,29 +155,6 @@ function RepoLayout() {
       <main className="content">
         <Outlet context={{ mode } satisfies LayoutContext} />
       </main>
-    </div>
-  )
-}
-
-function LoadingScreen({ state }: { state: ReturnType<typeof useProject>['state'] }) {
-  return (
-    <div className="center-screen">
-      {state.kind === 'error' ? (
-        <div className="card error-card">
-          <h2>Impossibile caricare il repository</h2>
-          <p>{state.message}</p>
-          <NavLink to="/" className="button">Torna indietro</NavLink>
-        </div>
-      ) : (
-        <div className="loading">
-          <div className="spinner" />
-          <p>{state.kind === 'loading' ? state.step : 'Caricamento…'}</p>
-          {state.kind === 'loading' && state.total ? (
-            <div className="progress"><div style={{ width: `${((state.done ?? 0) / state.total) * 100}%` }} /></div>
-          ) : null}
-          {state.kind === 'loading' && state.total ? <p className="muted small">{state.done} / {state.total}</p> : null}
-        </div>
-      )}
     </div>
   )
 }
