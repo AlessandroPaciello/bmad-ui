@@ -116,7 +116,7 @@ describe('Situazione', () => {
     expect(html).toContain('/o/r/main/milestone"')
     expect(html).toContain('GitHub:')
     expect(html).toContain('disallineament')
-    expect(html).toContain('/o/r/main/issues')
+    expect(html).toContain('/o/r/main/maintenance')
     expect(html).not.toContain('Le story chiuse non compaiono')
   })
 

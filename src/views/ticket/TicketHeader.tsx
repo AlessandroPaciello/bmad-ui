@@ -32,7 +32,7 @@ export function TicketHeader({ t, epic, match, repo, base, derivedBlocked, waiti
             <IssueChip number={issueNo} repo={repo} issue={match?.issue} />
             {match && <span className={`badge st-${match.state}`}>GitHub: {STATUS_LABEL[match.state]}</span>}
             {match && match.drifts.length > 0 && (
-              <Link to={`${base}/issues?ticket=${encodeURIComponent(t.key)}`} className="drift-flag" title={`File e GitHub non coincidono: ${kinds}`} aria-label={`${match.drifts.length} differenze con GitHub: ${kinds}`}>
+              <Link to={`${base}/maintenance?ticket=${encodeURIComponent(t.key)}`} className="drift-flag" title={`File e GitHub non coincidono: ${kinds}`} aria-label={`${match.drifts.length} differenze con GitHub: ${kinds}`}>
                 ≠ {match.drifts.length}
               </Link>
             )}

@@ -30,9 +30,9 @@ sources: [README.md, docs/bmad-architecture.md, spec/, src/views, src/components
 | Sezione | Contenuto |
 |---|---|
 | **Situazione** | Pagina riassuntiva · Epic (albero, con kanban come visualizzazione) · Milestone · Requisiti (tab Catena / Matrici) |
-| **Sviluppo** | Issue · Grafo dipendenze · Impatto ("cosa blocco a valle") · File (albero dei file) |
+| **Sviluppo** | Grafo dipendenze · Impatto ("cosa blocco a valle") · File (albero dei file) |
 | **Documentazione** | Percorso di lettura · Decisioni · Altri documenti (Review, Archivio, Forge, Spike, Brainstorming) |
-| **Progetto** | Agenti & skill · Manutenzione GitHub |
+| **Progetto** | Agenti & skill · Manutenzione GitHub (schede Differenze, Da sistemare, Tutte le issue) |
 
 **Vista cliente** (stesso prodotto, interruttore "Vista cliente / Vista completa", disponibile a tutti): solo **A che punto siamo** + **Percorso di lettura**.
 
@@ -55,8 +55,7 @@ Vista issue e scheda ticket/story **non sono voci di menu**: si raggiungono solo
 | Panoramica | Situazione (pagina riassuntiva) | [ASSUMPTION] la pagina Situazione sostituisce la Panoramica |
 | Struttura (tree) | Situazione › Epic (albero) | |
 | Kanban (board) | Visualizzazione del dettaglio epic | Non più vista a sé |
-| Issue | Sviluppo › Issue | |
-| Issue › Differenze / Da sistemare | Progetto › Manutenzione GitHub | Raggiunta dal segnale GitHub |
+| Issue (Differenze, Da sistemare, Tutte le issue) | Progetto › Manutenzione GitHub | Tre schede; raggiunta dal segnale GitHub e da `#42`. Nessuna voce "Issue" in Sviluppo: l'elenco sta in "Tutte le issue" |
 | Tracciabilità (trace) | Situazione › Requisiti | Catena e Matrici diventano due tab |
 | Specifiche (specs) | Documentazione › Percorso di lettura + Altri documenti | [ASSUMPTION] Contratto/Architettura/UX nel percorso; Review, Archivio, Forge, Spike, Brainstorming in Altri documenti (deciso) |
 | Dipendenze (graph) | Sviluppo › Grafo dipendenze | |
@@ -77,7 +76,7 @@ Vista issue e scheda ticket/story **non sono voci di menu**: si raggiungono solo
 | Dettaglio epic (albero/kanban) | Menu Situazione; misura "epic" della pagina Situazione; riquadro "Collegata a" (Epic); scheda ticket |
 | Dettaglio milestone | Misura "milestone" della pagina Situazione; menu Situazione |
 | Requisiti (Catena / Matrici) | Misura "requisiti" della pagina Situazione; menu Situazione; requisiti nella scheda ticket [ASSUMPTION] |
-| Vista issue | Ricerca `#42`; Sviluppo › Issue; Manutenzione GitHub [ASSUMPTION] |
+| Vista issue | Ricerca `#42`; Manutenzione GitHub › Tutte le issue |
 | Scheda ticket/story | Link da vista issue; ricerca; dettaglio epic (albero/kanban); grafo; "Richiede attenzione" [ASSUMPTION] |
 | Grafo dipendenze | Menu Sviluppo; dettaglio epic; scheda ticket [ASSUMPTION: oggi assente, da aggiungere] |
 | Impatto | Scheda ticket, link accanto a "Sblocca"; menu Sviluppo |
@@ -128,7 +127,7 @@ Comportamentali; l'aspetto è demandato a DESIGN.md.
 |---|---|---|
 | Caricamento | Tutte | Indicatore di caricamento; issue GitHub in parallelo senza bloccare la UI |
 | Vuoto | Liste, epic, initiative | Messaggio + link alla superficie che ha senso (es. "Nessun epic" → Percorso di lettura o File) |
-| Non trovato | Ricerca `#42`, scheda ticket | Proporre ricerca di nuovo + link a Sviluppo › Issue |
+| Non trovato | Ricerca `#42`, scheda ticket | Proporre ricerca di nuovo + link a Manutenzione GitHub |
 | Issue senza ticket | Vista issue | Riquadro "Collegata a": "Nessun ticket collegato" + uscita verso Manutenzione GitHub |
 | Nessuna dipendenza a valle | Impatto | [ASSUMPTION] "Nessuna story dipende da questa" + ritorno alla scheda ticket |
 | Errore | Caricamento repo | Messaggio + "Ricarica" o ritorno a Connect |
@@ -166,7 +165,7 @@ Luca sa da GitHub quale issue ha in carico (assegnatario); bmad-ui non serve a d
 6. **Climax:** capisce subito quale ticket è, a quale story/epic appartiene e da cosa dipende o cosa blocca. Schermata chiave: la vista issue (passo 3), dove "Collegata a" lo dice subito.
 7. Dal link accanto a "Sblocca" apre **Impatto**: vede tutto ciò che dipende dalla story, anche in altri epic, e capisce se può bloccare altri lavori.
 
-Fallimento: `#42` non trovato → messaggio + ricerca di nuovo / Sviluppo › Issue. Issue senza ticket → "Nessun ticket collegato" con uscita verso Manutenzione GitHub.
+Fallimento: `#42` non trovato → messaggio + ricerca di nuovo / Manutenzione GitHub. Issue senza ticket → "Nessun ticket collegato" con uscita verso Manutenzione GitHub.
 
 ### L2 — Luca (developer): story in carico, cosa fare
 

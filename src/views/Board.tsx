@@ -105,7 +105,7 @@ function IssueLine({ ticketKey, report, repo, base }: { ticketKey: string; repor
       <IssueChip number={m.issue.number} repo={repo} issue={m.issue} />
       {m.drifts.length > 0 && (
         <Link
-          to={`${base}/issues?ticket=${encodeURIComponent(ticketKey)}`}
+          to={`${base}/maintenance?ticket=${encodeURIComponent(ticketKey)}`}
           className="drift-flag"
           title={`File e GitHub non coincidono: ${kinds}`}
           aria-label={`${m.drifts.length} differenze con GitHub: ${kinds}`}

@@ -58,7 +58,7 @@ export function Attention({ project, issues, base }: { project: Project; issues:
 
       {signal > 0 && (
         <p className="muted small github-signal">
-          GitHub: <Link to={`${base}/issues`}>{signal} {signal === 1 ? 'disallineamento' : 'disallineamenti'} →</Link>
+          GitHub: <Link to={`${base}/maintenance`}>{signal} {signal === 1 ? 'disallineamento' : 'disallineamenti'} →</Link>
         </p>
       )}
     </section>

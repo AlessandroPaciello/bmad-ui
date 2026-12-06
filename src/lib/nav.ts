@@ -4,7 +4,7 @@
  *
  * Le route restano quelle di sempre (`tree`, `board`, `trace`…): il menu le raggruppa
  * ma non le rinomina, così i link esistenti continuano a funzionare. Le voci
- * del menu finale che non hanno ancora una vista (Manutenzione GitHub) entrano nelle fette successive.
+ * del menu finale che non hanno ancora una vista non ce ne sono più: quelle vecchie si raggiungono dal nuovo.
  */
 
 export type ViewMode = 'completa' | 'cliente'
@@ -38,7 +38,6 @@ const FULL: NavSection[] = [
   {
     title: 'Sviluppo',
     items: [
-      { to: 'issues', label: 'Issue', icon: '≠', githubOnly: true },
       { to: 'graph', label: 'Grafo dipendenze', icon: '⇢' },
       { to: 'impact', label: 'Impatto', icon: '⇊' },
       { to: 'files', label: 'File', icon: '❐' },
@@ -54,7 +53,10 @@ const FULL: NavSection[] = [
   },
   {
     title: 'Progetto',
-    items: [{ to: 'agents', label: 'Agenti & skill', icon: '☺' }],
+    items: [
+      { to: 'agents', label: 'Agenti & skill', icon: '☺' },
+      { to: 'maintenance', label: 'Manutenzione GitHub', icon: '≠', also: ['issues'], githubOnly: true },
+    ],
   },
 ]
 
@@ -97,4 +99,9 @@ export function allowedInClient(rel: string): boolean {
 /** Il valore di `?vista=` nell'indirizzo, se valido */
 export function parseViewMode(value: string | null | undefined): ViewMode | undefined {
   return value === 'cliente' || value === 'completa' ? value : undefined
+}
+
+/** Il vecchio indirizzo `/issues` (Sviluppo › Issue) porta alla Manutenzione GitHub e conserva `?ticket=` e il resto. */
+export function maintenanceHref(base: string, search = ''): string {
+  return `${base}/maintenance${search}`
 }

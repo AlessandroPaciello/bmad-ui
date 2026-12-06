@@ -107,7 +107,7 @@ describe('MilestoneView', () => {
   it('nessuna issue con milestone: stato vuoto con uscita', () => {
     const html = render('/o/r/main/milestone', ready([gh(1)]))
     expect(html).toContain('Nessuna issue ha una milestone')
-    expect(html).toContain('/o/r/main/issues')
+    expect(html).toContain('/o/r/main/maintenance?tab=tutte')
   })
 
   it('senza token: spiega e rimanda ai dati dei file', () => {

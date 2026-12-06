@@ -70,7 +70,7 @@ describe('IssueView', () => {
     expect(html).toContain('Nessun ticket con questo numero')
     expect(html).toContain('#999')
     expect(html).toContain('Cerca di nuovo')
-    expect(html).toContain('Apri Sviluppo › Issue')
+    expect(html).toContain('Apri Manutenzione GitHub')
   })
 
   it('numero non valido: non crasha e offre le stesse uscite', () => {
