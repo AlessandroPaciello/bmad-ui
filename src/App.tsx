@@ -14,7 +14,7 @@ import { Timeline } from './views/Timeline'
 import { Agents } from './views/Agents'
 import { Files } from './views/Files'
 import { TicketView } from './views/TicketView'
-import { Issues } from './views/Issues'
+import { IssuesRedirect, Maintenance } from './views/Maintenance'
 import { IssueView } from './views/IssueView'
 import { ImpactView } from './views/ImpactView'
 import { MilestoneView } from './views/MilestoneView'
@@ -47,7 +47,8 @@ export function App() {
               <Route path="agents" element={<Agents />} />
               <Route path="files/*" element={<Files />} />
               <Route path="ticket/:epic/:id" element={<TicketView />} />
-              <Route path="issues" element={<Issues />} />
+              <Route path="maintenance" element={<Maintenance />} />
+              <Route path="issues" element={<IssuesRedirect />} />
               <Route path="issue/:number" element={<IssueView />} />
             </Route>
             <Route path="/:owner/:repo" element={<DefaultBranch />} />
@@ -123,7 +124,7 @@ function RepoLayout() {
                   <Link key={item.to} to={item.to ? `${base}/${item.to}` : base} className={active ? 'active' : undefined} aria-current={active ? 'page' : undefined}>
                     <span className="nav-icon" aria-hidden="true">{item.icon}</span>
                     {item.label}
-                    {item.to === 'issues' && issues.kind === 'ready' && issues.report.driftCount > 0 && (
+                    {item.to === 'maintenance' && issues.kind === 'ready' && issues.report.driftCount > 0 && (
                       <span className="nav-count" title={`${issues.report.driftCount} differenze tra file e GitHub`}>{issues.report.driftCount}</span>
                     )}
                   </Link>

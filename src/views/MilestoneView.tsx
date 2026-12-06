@@ -51,7 +51,7 @@ function Ready({ base }: { base: string }) {
     return (
       <>
         <Header />
-        <Empty>Nessuna issue ha una milestone. Assegnane una su GitHub, oppure <Link to={`${base}/issues`}>guarda le issue</Link>.</Empty>
+        <Empty>Nessuna issue ha una milestone. Assegnane una su GitHub, oppure <Link to={`${base}/maintenance?tab=tutte`}>guarda le issue</Link>.</Empty>
       </>
     )
   }

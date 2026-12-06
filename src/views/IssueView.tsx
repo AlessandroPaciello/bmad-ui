@@ -62,7 +62,7 @@ export function IssueView() {
   const { issue, link } = found
   return (
     <>
-      <p className="crumbs muted small"><Link to={`${base}/issues`}>Sviluppo › Issue</Link></p>
+      <p className="crumbs muted small"><Link to={`${base}/maintenance?tab=tutte`}>Progetto › Manutenzione GitHub</Link></p>
       <PageHeader title={<><span className="muted num">#{issue.number}</span> {issue.title}</>}>
         <a className="button" href={issue.url} target="_blank" rel="noreferrer">Apri su GitHub ↗</a>
       </PageHeader>
@@ -80,7 +80,7 @@ function NotFound({ base, text }: { base: string; text: string }) {
       <p className="muted">{text} Cerca di nuovo o apri le issue.</p>
       <div className="row wrap">
         <button className="primary" onClick={focusSearch}>Cerca di nuovo</button>
-        <Link className="button ghost" to={`${base}/issues`}>Apri Sviluppo › Issue</Link>
+        <Link className="button ghost" to={`${base}/maintenance?tab=tutte`}>Apri Manutenzione GitHub</Link>
       </div>
     </div>
   )
@@ -125,7 +125,7 @@ function LinkedTo({ link, base }: { link: IssueLink; base: string }) {
       {link.kind === 'none' && (
         <>
           <p>Nessun ticket collegato a questa issue.</p>
-          <p><Link className="button" to={`${base}/issues`}>Vai a Manutenzione GitHub →</Link></p>
+          <p><Link className="button" to={`${base}/maintenance`}>Vai a Manutenzione GitHub →</Link></p>
         </>
       )}
     </section>
@@ -145,7 +145,7 @@ function Differences({ drifts, link, base }: { drifts: Drift[]; link: Exclude<Is
           </li>
         ))}
       </ul>
-      {key && <Link to={`${base}/issues?ticket=${encodeURIComponent(key)}`}>Vai a Manutenzione GitHub →</Link>}
+      {key && <Link to={`${base}/maintenance?ticket=${encodeURIComponent(key)}`}>Vai a Manutenzione GitHub →</Link>}
     </section>
   )
 }

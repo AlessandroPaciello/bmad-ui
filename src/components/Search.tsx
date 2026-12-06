@@ -117,7 +117,7 @@ export function Search({ base }: { base: string }) {
       {open && searched && hits.length === 0 && (
         <div className="search-results search-empty" role="status">
           <div>Nessun risultato per «{q.trim()}».</div>
-          <div className="muted small">Cerca di nuovo, oppure apri l'elenco delle <Link to={`${base}/issues`} onMouseDown={(e) => e.preventDefault()} onClick={() => { setOpen(false); setQ('') }}>issue</Link>.</div>
+          <div className="muted small">Cerca di nuovo, oppure apri l'elenco delle <Link to={`${base}/maintenance?tab=tutte`} onMouseDown={(e) => e.preventDefault()} onClick={() => { setOpen(false); setQ('') }}>issue</Link>.</div>
         </div>
       )}
     </div>
