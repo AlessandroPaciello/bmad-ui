@@ -34,6 +34,8 @@ I mockup HTML sono mostrati in un `iframe` con `sandbox="allow-scripts"` senza `
 
 ## Come interpreta la struttura BMAD
 
+Diagrammi completi (struttura, modello dei dati, flussi): [`docs/bmad-architecture.md`](docs/bmad-architecture.md).
+
 - **Cartella di output**: `[core].output_folder` di `_bmad/config.toml`, altrimenti `_bmad-output`.
 - **Initiative**: qualsiasi `.md` con `type: initiative`; i requisiti sono le righe `**R1 (FR1):** …` della sezione `## Requirements`.
 - **Epic**: `[[epic]]` di `<initiative>/tickets/tickets.toml` (ordine = ordine di build) uniti ai file con `type: epic`; i requisiti dell'epic accettano sia `**R1 (parent R12):**` sia `### R1 (parent R12): Titolo`.
