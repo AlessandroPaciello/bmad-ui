@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useReady } from '../state'
 import { fileHref, ticketHref } from './ui'
+import { parseIssueQuery } from '../lib/issueView'
 
 interface Hit {
   label: string
@@ -10,9 +11,19 @@ interface Hit {
   score: number
 }
 
-/** Ricerca globale su ticket, epic e documenti (titolo, percorso, poi corpo). Scorciatoia: "/" o Ctrl+K. */
+const FOCUS_EVENT = 'bmad:focus-search'
+
+/** Porta il cursore nel campo di ricerca (usato dalle uscite degli stati "non trovato"). */
+export function focusSearch() {
+  window.dispatchEvent(new Event(FOCUS_EVENT))
+}
+
+/**
+ * Ricerca globale su issue (`#42`), ticket, epic e documenti (titolo, percorso, poi corpo).
+ * Scorciatoia: "/" o Ctrl+K. `#numero` porta sempre alla vista issue, che sa dire se la issue non esiste.
+ */
 export function Search({ base }: { base: string }) {
-  const { project } = useReady()
+  const { project, issues } = useReady()
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [sel, setSel] = useState(0)
@@ -28,14 +39,24 @@ export function Search({ base }: { base: string }) {
         input.current?.focus()
       }
     }
+    const onFocus = () => input.current?.focus()
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener(FOCUS_EVENT, onFocus)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener(FOCUS_EVENT, onFocus)
+    }
   }, [])
 
   const hits = useMemo<Hit[]>(() => {
     const s = q.trim().toLowerCase()
     if (s.length < 2) return []
     const out: Hit[] = []
+    const issueNo = parseIssueQuery(s)
+    if (issueNo !== undefined) {
+      const known = issues.kind === 'ready' ? issues.report.byNumber.get(issueNo) : undefined
+      out.push({ label: known ? `#${issueNo} ${known.title}` : `Issue #${issueNo}`, sub: 'Issue GitHub', href: `${base}/issue/${issueNo}`, score: 10 })
+    }
     for (const i of project.initiatives) {
       for (const e of i.epics) {
         if (e.title.toLowerCase().includes(s)) out.push({ label: e.title, sub: 'Epic', href: e.doc ? fileHref(base, e.doc.path) : `${base}/tree`, score: 3 })
@@ -51,7 +72,9 @@ export function Search({ base }: { base: string }) {
       else if (d.body.toLowerCase().includes(s)) out.push({ label: d.title, sub: `nel testo · ${d.path}`, href: fileHref(base, d.path), score: 1 })
     }
     return out.sort((a, b) => b.score - a.score).slice(0, 30)
-  }, [q, project, base])
+  }, [q, project, issues, base])
+
+  const searched = q.trim().length >= 2
 
   const go = (h: Hit) => {
     nav(h.href)
@@ -65,7 +88,7 @@ export function Search({ base }: { base: string }) {
       <input
         ref={input}
         value={q}
-        placeholder="Cerca…  ( / )"
+        placeholder="Cerca o #numero issue  ( / )"
         aria-label="Cerca nel progetto"
         onChange={(e) => {
           setQ(e.target.value)
@@ -90,6 +113,12 @@ export function Search({ base }: { base: string }) {
             </li>
           ))}
         </ul>
+      )}
+      {open && searched && hits.length === 0 && (
+        <div className="search-results search-empty" role="status">
+          <div>Nessun risultato per «{q.trim()}».</div>
+          <div className="muted small">Cerca di nuovo, oppure apri l'elenco delle <Link to={`${base}/issues`} onMouseDown={(e) => e.preventDefault()} onClick={() => { setOpen(false); setQ('') }}>issue</Link>.</div>
+        </div>
       )}
     </div>
   )
