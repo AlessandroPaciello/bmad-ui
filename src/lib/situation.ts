@@ -3,7 +3,7 @@ import { blockInfo, depLabel } from './blocking'
 import type { IssueReport } from './issues'
 import { milestoneChoices, type MilestoneChoice } from './milestone'
 import { epicProgress, type Doc, type Epic, type Project, type Ticket } from './model'
-import { buildChain, byRequirementNumber } from './traceability'
+import { buildChain, byRequirementNumber, isCovered } from './traceability'
 
 export const DAY = 86_400_000
 
@@ -89,13 +89,20 @@ export function requirementsMeasure(project: Project): RequirementsMeasure {
   let doneKnown = true
   const uncovered: string[] = []
   for (const init of project.initiatives) {
-    const ids = init.requirements.length ? init.requirements.map((r) => r.id) : [...new Set(init.epics.flatMap((e) => e.covers))].sort(byRequirementNumber)
-    const missing = ids.filter((id) => !init.epics.some((e) => e.covers.includes(id)))
-    total += ids.length
-    covered += ids.length - missing.length
-    uncovered.push(...missing)
-    if (init.requirements.length) done += buildChain(init, project, []).filter((r) => r.progress === 'done').length
-    else if (ids.length) doneKnown = false
+    if (init.requirements.length) {
+      // Stessa definizione di "coperto" della pagina Requisiti
+      const rows = buildChain(init, project, [])
+      total += rows.length
+      covered += rows.filter(isCovered).length
+      uncovered.push(...rows.filter((r) => !isCovered(r)).map((r) => r.req.id))
+      done += rows.filter((r) => r.progress === 'done').length
+    } else {
+      // Nessun requisito dichiarato: gli id vengono dai `covers` degli epic, quindi sono tutti coperti per costruzione
+      const ids = [...new Set(init.epics.flatMap((e) => e.covers))].sort(byRequirementNumber)
+      total += ids.length
+      covered += ids.length
+      if (ids.length) doneKnown = false
+    }
   }
   return { total, done: doneKnown ? done : undefined, covered, uncovered }
 }

@@ -1,13 +1,17 @@
-import { useMemo } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Epic, Initiative, Project, Ticket } from '../../lib/model'
+import type { Epic, Initiative, Ticket } from '../../lib/model'
 import {
-  buildChain,
-  initiativeCapabilities,
+  ROW_FILTERS,
+  chainCounts,
+  filterRows,
+  isCovered,
   requirementNumber,
   unmatchedCapabilities,
+  type CapabilitySet,
   type ChainProgress,
   type ChainRow,
+  type RowFilter,
 } from '../../lib/traceability'
 import { Markdown } from '../../components/Markdown'
 import { Badge, Progress, StatusBadge, TicketLine, fileHref } from '../../components/ui'
@@ -19,6 +23,23 @@ const PROGRESS_LABEL: Record<ChainProgress, string> = {
   done: 'fatto',
 }
 
+export const FILTER_LABEL: Record<RowFilter, string> = {
+  all: 'Tutti',
+  uncovered: 'Non coperti',
+  notStarted: 'Non iniziati',
+  active: 'In corso',
+  done: 'Fatti',
+}
+
+/** Valore del filtro nell'indirizzo (`?filtro=`); "tutti" è l'assenza del parametro. */
+export const FILTER_PARAM: Record<RowFilter, string | undefined> = {
+  all: undefined,
+  uncovered: 'non-coperti',
+  notStarted: 'non-iniziati',
+  active: 'in-corso',
+  done: 'fatti',
+}
+
 const PROGRESS_TONE: Record<ChainProgress, string | undefined> = {
   none: 'warning',
   planned: undefined,
@@ -26,11 +47,26 @@ const PROGRESS_TONE: Record<ChainProgress, string | undefined> = {
   done: 'success',
 }
 
-/** Catena requisito → capability della SPEC → requisiti degli epic → story. */
-export function Chain({ init, project, base }: { init: Initiative; project: Project; base: string }) {
-  const set = useMemo(() => initiativeCapabilities(init, project), [init, project])
-  const rows = useMemo(() => buildChain(init, project, set.capabilities), [init, project, set.capabilities])
+/** Catena requisito → capability della SPEC → requisiti degli epic → story. Ogni requisito parte chiuso. */
+export function Chain({ init, base, set, rows, filter, onFilter }: {
+  init: Initiative
+  base: string
+  set: CapabilitySet
+  rows: ChainRow[]
+  filter: RowFilter
+  onFilter: (f: RowFilter) => void
+}) {
+  const [open, setOpen] = useState<Set<string>>(new Set())
   const unmatched = unmatchedCapabilities(rows, set.capabilities)
+  const counts = chainCounts(rows)
+  const shown = filterRows(rows, filter)
+  const toggle = (id: string, isOpen: boolean) =>
+    setOpen((o) => {
+      const n = new Set(o)
+      if (isOpen) n.add(id)
+      else n.delete(id)
+      return n
+    })
 
   return (
     <>
@@ -51,8 +87,28 @@ export function Chain({ init, project, base }: { init: Initiative; project: Proj
         </div>
       )}
 
-      {rows.map((row) => (
-        <ChainCard key={row.req.id} row={row} init={init} base={base} />
+      {rows.length > 0 && (
+        <div className="row wrap filters" role="group" aria-label="Filtro dei requisiti">
+          {ROW_FILTERS.map((f) => (
+            <button key={f} className="tag-filter" aria-pressed={filter === f} onClick={() => onFilter(f)}>
+              {FILTER_LABEL[f]} <span className="muted num">{counts[f]}</span>
+            </button>
+          ))}
+          <span className="grow" />
+          <button className="ghost small" onClick={() => setOpen(new Set(shown.map((r) => r.req.id)))} disabled={!shown.length}>Apri tutti</button>
+          <button className="ghost small" onClick={() => setOpen(new Set())} disabled={!open.size}>Chiudi tutti</button>
+        </div>
+      )}
+
+      {rows.length > 0 && shown.length === 0 && (
+        <div className="empty" role="status">
+          <p>Nessun requisito in «{FILTER_LABEL[filter]}».</p>
+          <button className="primary" onClick={() => onFilter('all')}>Mostra tutti i requisiti</button>
+        </div>
+      )}
+
+      {shown.map((row) => (
+        <ChainCard key={row.req.id} row={row} init={init} base={base} open={open.has(row.req.id)} onToggle={(o) => toggle(row.req.id, o)} />
       ))}
 
       {unmatched.length > 0 && (
@@ -70,7 +126,7 @@ export function Chain({ init, project, base }: { init: Initiative; project: Proj
   )
 }
 
-function ChainCard({ row, init, base }: { row: ChainRow; init: Initiative; base: string }) {
+function ChainCard({ row, init, base, open, onToggle }: { row: ChainRow; init: Initiative; base: string; open: boolean; onToggle: (open: boolean) => void }) {
   const { req, capability } = row
   const refs = req.refs.filter((r) => r !== req.id)
   const storyText = row.total
@@ -89,10 +145,11 @@ function ChainCard({ row, init, base }: { row: ChainRow; init: Initiative; base:
     groups.push({ tickets: row.tickets })
   }
   const missingCap = `CAP-${requirementNumber(req) ?? '?'}`
+  const covered = isCovered(row)
 
   return (
-    <section className="card chain-card">
-      <div className="card-head chain-head">
+    <details className="card chain-card" open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
+      <summary className="card-head chain-head">
         <h2>
           {req.id}
           {refs.length > 0 && <span className="muted small"> ({refs.join(', ')})</span>}
@@ -104,10 +161,11 @@ function ChainCard({ row, init, base }: { row: ChainRow; init: Initiative; base:
         ) : (
           <Badge tone="warning" title={`Nessuna ${missingCap} nella SPEC`}>capability non trovata</Badge>
         )}
+        <span className="chain-title muted small">{summaryText(req.text)}</span>
         <span className="grow" />
-        <Badge tone={PROGRESS_TONE[row.progress]}>{PROGRESS_LABEL[row.progress]}</Badge>
+        {covered ? <Badge tone={PROGRESS_TONE[row.progress]}>{PROGRESS_LABEL[row.progress]}</Badge> : <Badge tone="warning"><span aria-hidden="true">! </span>non coperto</Badge>}
         <span className="muted small">{storyText}</span>
-      </div>
+      </summary>
 
       <div className="chain-progress" role="img" aria-label={`${row.done} di ${row.total} storie fatte`}>
         <Progress value={row.done} total={row.total} />
@@ -184,6 +242,12 @@ function ChainCard({ row, init, base }: { row: ChainRow; init: Initiative; base:
           )}
         </div>
       </div>
-    </section>
+    </details>
   )
+}
+
+/** Prima riga del requisito, senza markdown e accorciata: sta nel riepilogo della riga chiusa. */
+function summaryText(text: string): string {
+  const line = (text.split(/\r?\n/).find((l) => l.trim()) ?? '').replace(/[*_`#>]/g, '').trim()
+  return line.length > 90 ? line.slice(0, 89).trimEnd() + '…' : line
 }

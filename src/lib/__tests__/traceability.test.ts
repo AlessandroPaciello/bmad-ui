@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   buildChain,
   capabilityFor,
+  chainCounts,
+  filterRows,
+  isCovered,
   initiativeCapabilities,
   parseCapabilities,
   requirementNumber,
+  rowGroup,
   unmatchedCapabilities,
 } from '../traceability'
 import { build } from './helpers'
@@ -146,5 +150,43 @@ describe('catena', () => {
     const caps = [...initiativeCapabilities(init, p).capabilities, { id: 'CAP-8', title: 'Orfana', intent: '', success: '', path: SPEC, order: 9 }]
     const rows = buildChain(init, p, caps)
     expect(unmatchedCapabilities(rows, caps).map((c) => c.id)).toEqual(['CAP-8'])
+  })
+})
+
+describe('gruppi e filtri della catena', () => {
+  // R1 attiva (una story fatta, altre no), R2 pianificata, R3 coperta ma senza story, R4 non coperta da nessun epic
+  const p = build({
+    [`${O}/initiative-x.md`]: `---\ntype: initiative\ntitle: X\n---\n\n## Requirements\n\n1. **R1 (FR1):** Uno.\n2. **R2 (FR2):** Due.\n3. **R3 (FR3):** Tre.\n4. **R4 (FR4):** Quattro.\n5. **R5 (FR5):** Cinque.\n`,
+    [`${T}/tickets.toml`]: `[[epic]]\nid = 1\nslug = "epic-a"\ntitle = "A"\ncovers = ["R1", "R2", "R3", "R5"]\n`,
+    [`${EA}/epic-a.md`]: `---\ntype: epic\ntitle: A\nparent: initiative-x\n---\n`,
+    [`${EA}/tickets/s1.md`]: story(1, 'done', 'R1'),
+    [`${EA}/tickets/s2.md`]: story(2, 'backlog', 'R1'),
+    [`${EA}/tickets/s3.md`]: story(3, 'backlog', 'R2'),
+    [`${EA}/tickets/s4.md`]: story(4, 'done', 'R5'),
+  })
+  const init = p.initiatives[0]
+  const rows = buildChain(init, p, [])
+  const group = (id: string) => rowGroup(rows.find((r) => r.req.id === id)!)
+
+  it('ogni requisito cade in un gruppo solo', () => {
+    expect(['R1', 'R2', 'R3', 'R4', 'R5'].map(group)).toEqual(['active', 'notStarted', 'notStarted', 'uncovered', 'done'])
+  })
+
+  it('coperto: lo elenca un epic in covers o lo eredita; un requisito senza epic non lo è', () => {
+    expect(rows.map((r) => [r.req.id, isCovered(r)])).toEqual([['R1', true], ['R2', true], ['R3', true], ['R4', false], ['R5', true]])
+  })
+
+  it('i conteggi sommano al totale e il filtro "tutti" non toglie niente', () => {
+    const c = chainCounts(rows)
+    expect(c).toEqual({ all: 5, uncovered: 1, notStarted: 2, active: 1, done: 1 })
+    expect(c.uncovered + c.notStarted + c.active + c.done).toBe(c.all)
+    expect(filterRows(rows, 'all')).toHaveLength(5)
+  })
+
+  it('ogni filtro tiene solo i suoi requisiti, nell\'ordine originale', () => {
+    expect(filterRows(rows, 'uncovered').map((r) => r.req.id)).toEqual(['R4'])
+    expect(filterRows(rows, 'notStarted').map((r) => r.req.id)).toEqual(['R2', 'R3'])
+    expect(filterRows(rows, 'active').map((r) => r.req.id)).toEqual(['R1'])
+    expect(filterRows(rows, 'done').map((r) => r.req.id)).toEqual(['R5'])
   })
 })

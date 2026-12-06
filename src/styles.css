@@ -257,6 +257,8 @@ th { font-weight: 600; background: var(--panel-2); position: sticky; top: 0; }
 .change-when { white-space: nowrap; }
 .github-signal { margin: .75rem 0 0; }
 .blocked-list { gap: .6rem; }
+.matrix-gap { font-weight: 700; color: var(--warning); }
+.matrix-key { gap: .25rem 1rem; margin-top: .4rem; }
 .milestone-section { margin-top: 1rem; }
 .milestone-row { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; padding: .3rem 0; border-top: 1px solid var(--border); }
 .milestone-row:first-of-type { border-top: 0; }
@@ -432,6 +434,12 @@ th { font-weight: 600; background: var(--panel-2); position: sticky; top: 0; }
 .waiting-list a { min-width: 0; overflow-wrap: anywhere; }
 
 /* Catena requisito → capability → epic → story */
+.chain-card > summary { list-style: none; cursor: pointer; margin-bottom: 0; }
+.chain-card > summary::-webkit-details-marker { display: none; }
+.chain-card > summary::before { content: '▸'; color: var(--muted); }
+.chain-card[open] > summary::before { content: '▾'; }
+.chain-card[open] > summary { margin-bottom: .5rem; }
+.chain-title { flex: 1 1 14rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chain-head { gap: .5rem .6rem; }
 .chain-head h2 { font-family: var(--mono); font-size: 1.05rem; }
 .chain-progress { margin: .25rem 0 .9rem; max-width: 340px; }

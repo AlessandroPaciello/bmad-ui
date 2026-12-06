@@ -207,6 +207,34 @@ export function buildChain(init: Initiative, project: Project, capabilities: Cap
   })
 }
 
+/** Un requisito è coperto se almeno un epic lo elenca in `covers` o ha un requisito che lo eredita. */
+export function isCovered(row: ChainRow): boolean {
+  return row.coveringEpics.length > 0 || row.epicReqs.length > 0
+}
+
+/** Filtri della catena: dove si trova ogni requisito. */
+export type RowFilter = 'all' | 'uncovered' | 'notStarted' | 'active' | 'done'
+
+export const ROW_FILTERS: RowFilter[] = ['all', 'uncovered', 'notStarted', 'active', 'done']
+
+/** In quale gruppo cade il requisito: non coperto; coperto ma senza story fatte; in corso; fatto. */
+export function rowGroup(row: ChainRow): Exclude<RowFilter, 'all'> {
+  if (!isCovered(row)) return 'uncovered'
+  if (row.progress === 'done') return 'done'
+  if (row.progress === 'active') return 'active'
+  return 'notStarted'
+}
+
+export function filterRows(rows: ChainRow[], f: RowFilter): ChainRow[] {
+  return f === 'all' ? rows : rows.filter((r) => rowGroup(r) === f)
+}
+
+export function chainCounts(rows: ChainRow[]): Record<RowFilter, number> {
+  const counts: Record<RowFilter, number> = { all: rows.length, uncovered: 0, notStarted: 0, active: 0, done: 0 }
+  for (const r of rows) counts[rowGroup(r)]++
+  return counts
+}
+
 /** Capability senza un requisito corrispondente: scostamento SPEC ↔ requisiti. */
 export function unmatchedCapabilities(rows: ChainRow[], capabilities: Capability[]): Capability[] {
   const used = new Set(rows.map((r) => r.capability?.id).filter(Boolean))
