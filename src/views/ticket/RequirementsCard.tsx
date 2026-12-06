@@ -3,10 +3,8 @@ import { requirementFor } from '../../lib/tickets'
 
 /** Requisiti coperti: testo del requisito dell'epic, requisito dell'initiative da cui deriva, scenari WHEN/THEN. */
 export function RequirementsCard({ t, epic, init }: { t: Ticket; epic: Epic; init?: Initiative }) {
-  if (!t.covers.length) return null
   return (
-    <section className="card" aria-labelledby="req-h">
-      <h2 id="req-h" className="card-title">Requisiti coperti</h2>
+    <div>
       <ul className="plain-list req-list">
         {t.covers.map((c) => {
           const req = requirementFor(epic.requirements, c)
@@ -26,7 +24,7 @@ export function RequirementsCard({ t, epic, init }: { t: Ticket; epic: Epic; ini
           )
         })}
       </ul>
-    </section>
+    </div>
   )
 }
 

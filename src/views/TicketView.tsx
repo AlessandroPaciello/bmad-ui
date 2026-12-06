@@ -3,12 +3,16 @@ import { Link, useParams } from 'react-router-dom'
 import { useReady } from '../state'
 import { blockInfo, waitingOn } from '../lib/blocking'
 import { DocView } from '../components/DocViewer'
-import { Empty, StatusBadge, fileHref, ticketHref, useBase } from '../components/ui'
-import { WaitingList } from '../components/WaitingList'
+import { Empty, fileHref, ticketHref, useBase } from '../components/ui'
+import { readFirst } from '../lib/readFirst'
 import { TicketHeader } from './ticket/TicketHeader'
 import { VerifyCard, WorkCard } from './ticket/WorkCards'
 import { StatusCard } from './ticket/StatusCard'
 import { RequirementsCard } from './ticket/RequirementsCard'
+import { Fold } from './ticket/Fold'
+import { PlanSteps } from './ticket/PlanSteps'
+import { Relations } from './ticket/Relations'
+import { ReadFirst } from './ticket/ReadFirst'
 
 export function TicketView() {
   const { epic: epicSlug, id } = useParams()
@@ -53,41 +57,33 @@ export function TicketView() {
 
       <div className="ticket-grid">
         <div className="ticket-col">
-          <WorkCard t={t} />
-          <VerifyCard t={t} />
+          <PlanSteps t={t} epic={epic} base={base} />
+          <Fold title="Story" hint="descrizione, criteri di accettazione"><WorkCard t={t} /></Fold>
+          {(t.verify || t.verification) && <Fold title="Verifica" hint="come si controlla che è fatto"><VerifyCard t={t} /></Fold>}
+          {t.covers.length > 0 && <Fold title="Requisiti coperti" hint={t.covers.join(', ')}><RequirementsCard t={t} epic={epic} init={init} /></Fold>}
+          <Fold
+            title="Stato per fonte"
+            hint="plan, story, GitHub; conflitti"
+            flag={t.conflicts.length ? `⚠ ${t.conflicts.length} ${t.conflicts.length === 1 ? 'conflitto' : 'conflitti'}` : undefined}
+          >
+            <StatusCard t={t} match={match} repo={issuesRepo} />
+          </Fold>
+          {(t.doc || t.plan) && (
+            <Fold title="Testo completo" hint="story e plan così come sono nei file">
+              <div className="segmented">
+                {t.doc && <button aria-pressed={current === 'story'} onClick={() => setTab('story')}>Story</button>}
+                {t.plan && <button aria-pressed={current === 'plan'} onClick={() => setTab('plan')}>Plan di sviluppo</button>}
+              </div>
+              {current === 'story' && t.doc && <DocView doc={t.doc} actions={<Link to={fileHref(base, t.doc.path)}>file</Link>} />}
+              {current === 'plan' && t.plan && <DocView doc={t.plan} actions={<Link to={fileHref(base, t.plan.path)}>file</Link>} />}
+            </Fold>
+          )}
         </div>
         <div className="ticket-col">
-          <StatusCard t={t} match={match} repo={issuesRepo} />
-          <section className="card" aria-labelledby="deps-h">
-            <h2 id="deps-h" className="card-title">Dipende da</h2>
-            {block.blocked && (
-              <div className={`callout small ${block.derived ? 'warning' : ''}`} role="note">
-                <strong>{block.derived ? 'In attesa di dipendenze aperte' : 'Bloccato'}</strong>
-                {block.waiting.length > 0
-                  ? <> — il ticket non può partire finché non sono soddisfatte.</>
-                  : <> — blocco manuale, nessuna dipendenza aperta.</>}
-              </div>
-            )}
-            {deps.length ? <WaitingList waiting={deps} project={project} base={base} /> : <p className="muted small">Nessuna dipendenza.</p>}
-            <h3>Sblocca</h3>
-            {dependents.length ? dependents.map((d) => (
-              <div key={d.key}><Link to={ticketHref(base, d)}>{d.epicSlug !== t.epicSlug ? `${epics.find((e) => e.slug === d.epicSlug)?.title ?? d.epicSlug} · ` : ''}#{d.id} {d.title}</Link> <StatusBadge status={d.status} /></div>
-            )) : <p className="muted small">Nessun ticket dipende da questo.</p>}
-          </section>
-          <RequirementsCard t={t} epic={epic} init={init} />
+          <Relations t={t} epic={epic} epics={epics} project={project} base={base} block={block} deps={deps} dependents={dependents} />
+          <ReadFirst items={readFirst(project, init, epic)} base={base} />
         </div>
       </div>
-
-      {(t.doc || t.plan) && (
-        <>
-          <div className="segmented">
-            {t.doc && <button aria-pressed={current === 'story'} onClick={() => setTab('story')}>Story</button>}
-            {t.plan && <button aria-pressed={current === 'plan'} onClick={() => setTab('plan')}>Plan di sviluppo</button>}
-          </div>
-          {current === 'story' && t.doc && <DocView doc={t.doc} actions={<Link to={fileHref(base, t.doc.path)}>file</Link>} />}
-          {current === 'plan' && t.plan && <DocView doc={t.plan} actions={<Link to={fileHref(base, t.plan.path)}>file</Link>} />}
-        </>
-      )}
     </>
   )
 }

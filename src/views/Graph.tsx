@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useReady } from '../state'
 import { epicProgress, type Ticket } from '../lib/model'
 import { allTickets, layoutGraph, NODE_H, NODE_W } from '../lib/graph'
@@ -12,7 +12,10 @@ export function Graph() {
   const base = useBase()
   const epics = project.initiatives.flatMap((i) => i.epics)
   const firstWithEdges = epics.find((e) => e.tickets.some((t) => t.after.length)) ?? epics[0]
-  const [slug, setSlug] = useState(firstWithEdges?.slug ?? ALL)
+  // `?epic=<slug>` apre il grafo di quell'epic (link dalla scheda ticket)
+  const [params] = useSearchParams()
+  const requested = epics.find((e) => e.slug === params.get('epic'))
+  const [slug, setSlug] = useState(requested?.slug ?? firstWithEdges?.slug ?? ALL)
   const allMode = slug === ALL
   const tickets = useMemo(() => (allMode ? allTickets(project) : epics.find((e) => e.slug === slug)?.tickets ?? []), [allMode, slug, project])
   const layout = useMemo(() => layoutGraph(tickets), [tickets])
