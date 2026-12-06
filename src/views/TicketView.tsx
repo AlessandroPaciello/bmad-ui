@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useReady } from '../state'
-import { blockInfo, waitingOn } from '../lib/blocking'
+import { blockInfo, depLabel, waitingOn } from '../lib/blocking'
 import { DocView } from '../components/DocViewer'
 import { Empty, fileHref, ticketHref, useBase } from '../components/ui'
 import { readFirst } from '../lib/readFirst'
@@ -29,15 +29,7 @@ export function TicketView() {
   const epics = init?.epics ?? []
   const block = blockInfo(t, project)
   const deps = waitingOn(t, project)
-  const depLabel = (dep: (typeof deps)[number]['dep']) => {
-    if (dep.kind === 'ticket') {
-      const x = project.tickets.get(dep.key)
-      return x ? `#${x.id}` : dep.key
-    }
-    if (dep.kind === 'epic') return epics.find((e) => e.slug === dep.slug)?.title ?? dep.slug
-    return String(dep.ref)
-  }
-  const waitingTitle = block.waiting.map((w) => depLabel(w.dep)).join(', ')
+  const waitingTitle = block.waiting.map((w) => depLabel(w.dep, project)).join(', ')
   const match = issues.kind === 'ready' ? issues.report.tickets.get(t.key) : undefined
   const issuesRepo = issues.kind === 'ready' ? issues.repo : (/github\.com\/([^/]+\/[^/]+)\/issues\//.exec(t.remote ?? '')?.[1] ?? project.tracker.repo ?? `${repo.owner}/${repo.repo}`)
   const idx = epic.tickets.indexOf(t)

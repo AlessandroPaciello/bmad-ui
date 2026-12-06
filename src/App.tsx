@@ -5,7 +5,7 @@ import { allowedInClient, isItemActive, navSections } from './lib/nav'
 import { useViewMode } from './viewMode'
 import { Connect } from './views/Connect'
 import { Unlock } from './views/Unlock'
-import { Overview } from './views/Overview'
+import { Situation } from './views/Situation'
 import { TreeView } from './views/TreeView'
 import { Board } from './views/Board'
 import { Traceability } from './views/Traceability'
@@ -28,7 +28,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<Connect />} />
             <Route path="/:owner/:repo/:ref" element={<RepoLayout />}>
-              <Route index element={<Overview />} />
+              <Route index element={<Situation />} />
               <Route path="tree" element={<TreeView />} />
               <Route path="board" element={<Board />} />
               <Route path="trace" element={<Traceability />} />

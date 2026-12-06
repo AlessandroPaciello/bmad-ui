@@ -52,6 +52,16 @@ export function gateMet(dep: Dep, project: Project): boolean {
   return depStatus(dep, project) === 'done'
 }
 
+/** Come si chiama una dipendenza a parole: `#3` per un ticket, il titolo per un epic, il riferimento grezzo se irrisolto. */
+export function depLabel(dep: Dep, project: Project): string {
+  if (dep.kind === 'ticket') {
+    const x = project.tickets.get(dep.key)
+    return x ? `#${x.id}` : dep.key
+  }
+  if (dep.kind === 'epic') return epic(project, dep.slug)?.title ?? dep.slug
+  return String(dep.ref)
+}
+
 /** `after` del ticket e gate del suo epic, senza duplicati; ogni voce dice se è soddisfatta. */
 export function waitingOn(t: Ticket, project: Project): WaitingDep[] {
   const out: WaitingDep[] = []
