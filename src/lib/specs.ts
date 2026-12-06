@@ -164,6 +164,18 @@ export function buildSpecs(init: Initiative, project: Project): SpecsView {
   }
 }
 
+/**
+ * La SPEC dell'initiative: le fonti dichiarate (`sources`) che sono davvero una SPEC, perché lì possono esserci anche
+ * report o review. Se nessuna lo è, le SPEC nella cartella dell'initiative (esclusi gli archivi).
+ */
+export function specDocuments(init: Initiative, project: Project, view: SpecsView = buildSpecs(init, project)): Doc[] {
+  const declared = view.core.map((e) => e.doc).filter((d) => d.kind === 'spec')
+  if (declared.length) return declared
+  return [...project.docs.values()]
+    .filter((d) => d.kind === 'spec' && d.path.startsWith(init.folder + '/') && !isArchived(d.path, init.folder))
+    .sort((a, b) => a.path.localeCompare(b.path))
+}
+
 const MAIN = ['forged-idea.md', 'readme.md', 'brainstorm-intent.md']
 
 /** Cartelle di forge, spike e brainstorming dell'output folder, con il documento principale. */

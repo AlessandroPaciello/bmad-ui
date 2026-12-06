@@ -83,7 +83,8 @@ function HtmlPreview({ html }: { html: string }) {
 
 const LINK_KEYS = new Set(['sources', 'companions', 'context', 'inputDocuments', 'supersedes', 'superseded_by', 'binds'])
 
-export function DocView({ doc, actions, hideTitle }: { doc: Doc; actions?: ReactNode; hideTitle?: boolean }) {
+/** `glossary`: spiegazioni a richiesta sui termini BMAD. `frontmatter`: 'closed' lo tiene chiuso (di default è aperto, tranne nei plan). */
+export function DocView({ doc, actions, hideTitle, glossary, frontmatter }: { doc: Doc; actions?: ReactNode; hideTitle?: boolean; glossary?: boolean; frontmatter?: 'closed' }) {
   const { project } = useReady()
   const base = useBase()
   const isMd = /\.(md|markdown)$/i.test(doc.path)
@@ -124,7 +125,7 @@ export function DocView({ doc, actions, hideTitle }: { doc: Doc; actions?: React
         </header>
       )}
       {fm.length > 0 && (
-        <details className="frontmatter" open={doc.kind !== 'plan'}>
+        <details className="frontmatter" open={doc.kind !== 'plan' && frontmatter !== 'closed'}>
           <summary>Frontmatter</summary>
           <dl>
             {fm.map(([k, v]) => (
@@ -133,7 +134,7 @@ export function DocView({ doc, actions, hideTitle }: { doc: Doc; actions?: React
           </dl>
         </details>
       )}
-      {isMd ? <Markdown text={doc.body} path={doc.path} /> : <pre className="code">{doc.body}</pre>}
+      {isMd ? <Markdown text={doc.body} path={doc.path} glossary={glossary} /> : <pre className="code">{doc.body}</pre>}
     </article>
   )
 }

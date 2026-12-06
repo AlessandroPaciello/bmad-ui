@@ -4,8 +4,7 @@
  *
  * Le route restano quelle di sempre (`tree`, `board`, `trace`…): il menu le raggruppa
  * ma non le rinomina, così i link esistenti continuano a funzionare. Le voci
- * del menu finale che non hanno ancora una vista (Percorso di lettura,
- * Altri documenti, Manutenzione GitHub) entrano nelle fette successive.
+ * del menu finale che non hanno ancora una vista (Manutenzione GitHub) entrano nelle fette successive.
  */
 
 export type ViewMode = 'completa' | 'cliente'
@@ -48,8 +47,9 @@ const FULL: NavSection[] = [
   {
     title: 'Documentazione',
     items: [
-      { to: 'specs', label: 'Specifiche', icon: '§' },
+      { to: 'reading', label: 'Percorso di lettura', icon: '§', also: ['specs'] },
       { to: 'timeline', label: 'Decisioni', icon: '◷' },
+      { to: 'others', label: 'Altri documenti', icon: '❐' },
     ],
   },
   {
@@ -59,14 +59,14 @@ const FULL: NavSection[] = [
 ]
 
 /**
- * Vista cliente: solo due voci. Finché le superfici dedicate non esistono (fetta 8),
- * "A che punto siamo" mostra la Situazione e "Percorso di lettura" le Specifiche.
+ * Vista cliente: solo due voci. "Percorso di lettura" è quello vero; "A che punto siamo" mostra per ora
+ * la Situazione, finché non esiste la sua pagina semplificata (fetta 8).
  */
 const CLIENT: NavSection[] = [
   {
     items: [
       { to: '', label: 'A che punto siamo', icon: '◎' },
-      { to: 'specs', label: 'Percorso di lettura', icon: '§' },
+      { to: 'reading', label: 'Percorso di lettura', icon: '§', also: ['specs'] },
     ],
   },
 ]
@@ -91,7 +91,7 @@ export function isItemActive(item: NavItem, rel: string): boolean {
 /** Percorsi raggiungibili nella Vista cliente: le sue due voci e i documenti che il percorso di lettura apre. */
 export function allowedInClient(rel: string): boolean {
   const seg = firstSegment(rel)
-  return seg === '' || seg === 'specs' || seg === 'files'
+  return seg === '' || seg === 'reading' || seg === 'specs' || seg === 'files'
 }
 
 /** Il valore di `?vista=` nell'indirizzo, se valido */

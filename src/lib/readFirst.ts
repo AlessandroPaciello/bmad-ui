@@ -1,5 +1,5 @@
 // "Da leggere prima": i documenti da aprire prima di iniziare una story. Senza React.
-import { buildSpecs } from './specs'
+import { buildSpecs, specDocuments } from './specs'
 import type { Doc, Epic, Initiative, Project } from './model'
 
 export type ReadFirstRole = 'spec' | 'architecture'
@@ -23,7 +23,7 @@ export function isEpicArchitecture(doc: Doc, epic: Epic): boolean {
 export function readFirst(project: Project, init: Initiative | undefined, epic: Epic): ReadFirstItem[] {
   if (!init) return []
   const specs = buildSpecs(init, project)
-  const out: ReadFirstItem[] = specs.core.map((e) => ({ role: 'spec' as const, doc: e.doc }))
+  const out: ReadFirstItem[] = specDocuments(init, project, specs).map((doc) => ({ role: 'spec' as const, doc }))
 
   const own = specs.architecture.filter((a) => isEpicArchitecture(a.doc, epic) && !a.superseded)
   const others = init.epics.filter((e) => e.slug !== epic.slug)
