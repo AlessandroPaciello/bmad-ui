@@ -48,10 +48,17 @@ export interface Ticket {
   acceptanceFrom?: 'plan' | 'story'
   /** Checkbox di `## Tasks & Acceptance` del plan */
   tasks: { done: number; total: number }
+  /** I passi del plan (primo livello), nell'ordine del file: sono le attività da svolgere */
+  steps: PlanStep[]
   /** Sezione `## Verification` del plan */
   verification?: string
   /** Campi in cui l'entry di tickets.toml e il frontmatter della story dicono cose diverse (vale il toml) */
   conflicts: Conflict[]
+}
+
+export interface PlanStep {
+  text: string
+  done: boolean
 }
 
 export interface Conflict {
@@ -88,6 +95,26 @@ function afterLabel(text: string, label: string): string | undefined {
   return out.join('\n').trim()
 }
 
+/** Passi di primo livello (`- [ ] testo`); le righe di continuazione indentate si uniscono al passo, i sotto-passi si ignorano. */
+export function planSteps(text: string | undefined): PlanStep[] {
+  const out: PlanStep[] = []
+  let open = false
+  for (const line of (text ?? '').split(/\r?\n/)) {
+    const m = /^[-*]\s+\[([ xX])\]\s*(.*)$/.exec(line)
+    if (m) {
+      out.push({ done: m[1] !== ' ', text: m[2].trim() })
+      open = true
+    } else if (open && /^\s{2,}[-*]\s/.test(line)) {
+      continue // sotto-passo
+    } else if (open && /^\s{2,}\S/.test(line)) {
+      out[out.length - 1].text += ' ' + line.trim()
+    } else if (line.trim()) {
+      open = false
+    }
+  }
+  return out
+}
+
 /**
  * Criteri, task e verification. Plan v7: `## Tasks & Acceptance` con `**Acceptance Criteria:**`;
  * plan migrati da v6: `## Acceptance Criteria` e `## Tasks / Subtasks`. Si contano solo i task di primo livello.
@@ -97,11 +124,12 @@ function ticketContent(doc: Doc | undefined, plan: Doc | undefined) {
   const fromPlan = (ta ? afterLabel(ta, 'Acceptance Criteria') : undefined) ?? (plan ? section(plan.body, 'Acceptance Criteria') : undefined)
   const fromStory = doc ? section(doc.body, 'Acceptance Criteria') : undefined
   const tasksText = ta ?? (plan ? (section(plan.body, 'Tasks / Subtasks') ?? section(plan.body, 'Tasks')) : undefined)
-  const boxes = tasksText?.match(/^[-*]\s+\[[ xX]\]/gm) ?? []
+  const steps = planSteps(tasksText)
   return {
     acceptance: listItems(fromPlan ?? fromStory ?? ''),
     acceptanceFrom: fromPlan !== undefined ? ('plan' as const) : fromStory !== undefined ? ('story' as const) : undefined,
-    tasks: { done: boxes.filter((b) => /\[[xX]\]/.test(b)).length, total: boxes.length },
+    tasks: { done: steps.filter((s) => s.done).length, total: steps.length },
+    steps,
     verification: (plan && section(plan.body, 'Verification')) || undefined,
   }
 }

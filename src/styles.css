@@ -350,6 +350,26 @@ th { font-weight: 600; background: var(--panel-2); position: sticky; top: 0; }
 /* Pagina del ticket */
 .ticket-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; margin-bottom: 1rem; align-items: start; }
 .ticket-col > .card:last-child { margin-bottom: 0; }
+.ticket-col { display: grid; gap: .75rem; }
+.ticket-col > .card, .ticket-col > .callout { margin-bottom: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.plan-steps { border-width: 2px; }
+.steps-list { margin-top: .25rem; gap: .5rem; counter-reset: none; }
+.step { display: flex; gap: .6rem; align-items: baseline; }
+.step-mark { font-size: 1.1rem; line-height: 1; }
+.step.done .step-text { color: var(--muted); }
+.plan-missing { border-width: 2px; }
+.plan-missing p { margin: .25rem 0 .6rem; }
+.fold { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+.fold > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; padding: .7rem 1rem; cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: '▸'; color: var(--muted); }
+.fold[open] > summary::before { content: '▾'; }
+.fold-title { font-weight: 600; }
+.fold-flag { margin-left: auto; }
+.fold-body { padding: 0 1rem 1rem; }
+.fold-body > div > h3:first-child { margin-top: 0; }
+.relations-links { margin: .75rem 0 0; }
 .ticket-grid > * { min-width: 0; }
 @media (max-width: 760px) { .ticket-grid { grid-template-columns: 1fr; } }
 .card-title { font-size: 1rem; }

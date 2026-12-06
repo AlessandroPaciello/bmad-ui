@@ -10,8 +10,7 @@ const FIELD_LABEL: Record<Conflict['field'], string> = { title: 'Titolo', risk: 
 export function StatusCard({ t, match, repo }: { t: Ticket; match?: IssueMatch; repo?: string }) {
   const sources = statusSources(t, match)
   return (
-    <section className="card" aria-labelledby="status-h">
-      <h2 id="status-h" className="card-title">Stato</h2>
+    <div>
       {sources.length ? (
         <table className="status-sources">
           <tbody>
@@ -44,6 +43,6 @@ export function StatusCard({ t, match, repo }: { t: Ticket; match?: IssueMatch; 
           </ul>
         </div>
       )}
-    </section>
+    </div>
   )
 }
