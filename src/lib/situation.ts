@@ -1,6 +1,7 @@
 // Pagina Situazione: le tre misure, "cosa è cambiato" e "richiede attenzione". Senza React.
 import { blockInfo, depLabel } from './blocking'
 import type { IssueReport } from './issues'
+import { milestoneChoices, type MilestoneChoice } from './milestone'
 import { epicProgress, type Doc, type Epic, type Project, type Ticket } from './model'
 import { buildChain, byRequirementNumber } from './traceability'
 
@@ -99,26 +100,10 @@ export function requirementsMeasure(project: Project): RequirementsMeasure {
   return { total, done: doneKnown ? done : undefined, covered, uncovered }
 }
 
-export interface MilestoneRow {
-  number: number
-  title: string
-  closed: number
-  total: number
-}
+export type MilestoneRow = MilestoneChoice
 
 /** Avanzamento di ogni milestone dalle sue issue (chiuse / totali). Prima quelle con lavoro aperto, poi per numero. */
-export function milestoneMeasure(report: IssueReport): MilestoneRow[] {
-  const by = new Map<number, MilestoneRow>()
-  for (const i of report.issues) {
-    if (!i.milestone) continue
-    const row = by.get(i.milestone.number) ?? { number: i.milestone.number, title: i.milestone.title, closed: 0, total: 0 }
-    row.total++
-    if (i.state === 'CLOSED') row.closed++
-    by.set(i.milestone.number, row)
-  }
-  const open = (r: MilestoneRow) => (r.closed < r.total ? 0 : 1)
-  return [...by.values()].sort((a, b) => open(a) - open(b) || a.number - b.number)
-}
+export const milestoneMeasure: (report: IssueReport) => MilestoneRow[] = milestoneChoices
 
 // --- Richiede attenzione
 
