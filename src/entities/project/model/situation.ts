@@ -91,7 +91,7 @@ export function requirementsMeasure(project: Project): RequirementsMeasure {
   for (const init of project.initiatives) {
     if (init.requirements.length) {
       // Stessa definizione di "coperto" della pagina Requisiti
-      const rows = buildChain(init, project, [])
+      const rows = buildChain(init, [])
       total += rows.length
       covered += rows.filter(isCovered).length
       uncovered.push(...rows.filter((r) => !isCovered(r)).map((r) => r.req.id))

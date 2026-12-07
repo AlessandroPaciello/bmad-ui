@@ -23,7 +23,7 @@ export function Traceability() {
   const filter = (Object.entries(FILTER_PARAM).find(([, v]) => v === params.get('filtro'))?.[0] ?? 'all') as RowFilter
 
   const set = useMemo(() => (init ? initiativeCapabilities(init, project) : undefined), [init, project])
-  const rows = useMemo(() => (init && set ? buildChain(init, project, set.capabilities) : []), [init, project, set])
+  const rows = useMemo(() => (init && set ? buildChain(init, set.capabilities) : []), [init, set])
 
   if (!init || !set) {
     return (

@@ -78,6 +78,11 @@ export function Chain({ init, base, set, rows, filter, onFilter }: {
           Nessuna fonte SPEC leggibile in <code>sources</code> dell'initiative: la catena mostra i requisiti senza capability.
         </div>
       )}
+      {set.sources.length > 0 && set.capabilities.length === 0 && (
+        <div className="callout small">
+          Le fonti dell'initiative non hanno capability <code>CAP-n</code> (sezione <code>## Capabilities</code>): la catena va dal requisito agli epic e alle story.
+        </div>
+      )}
       {set.missing.length > 0 && (
         <div className="callout warning small">
           Fonti dichiarate ma non trovate: <code>{set.missing.join(', ')}</code>
@@ -111,7 +116,7 @@ export function Chain({ init, base, set, rows, filter, onFilter }: {
       )}
 
       {shown.map((row) => (
-        <ChainCard key={row.req.id} row={row} init={init} base={base} open={open.has(row.req.id)} onToggle={(o) => toggle(row.req.id, o)} />
+        <ChainCard key={row.req.id} row={row} init={init} base={base} hasCaps={set.capabilities.length > 0} open={open.has(row.req.id)} onToggle={(o) => toggle(row.req.id, o)} />
       ))}
 
       {unmatched.length > 0 && (
@@ -129,7 +134,8 @@ export function Chain({ init, base, set, rows, filter, onFilter }: {
   )
 }
 
-function ChainCard({ row, init, base, open, onToggle }: { row: ChainRow; init: Initiative; base: string; open: boolean; onToggle: (open: boolean) => void }) {
+/** `hasCaps` falso: le fonti non hanno capability, quindi nessuna riga le cerca né segnala che mancano. */
+function ChainCard({ row, init, base, hasCaps, open, onToggle }: { row: ChainRow; init: Initiative; base: string; hasCaps: boolean; open: boolean; onToggle: (open: boolean) => void }) {
   const { req, capability } = row
   const refs = req.refs.filter((r) => r !== req.id)
   const storyText = row.total
@@ -161,9 +167,9 @@ function ChainCard({ row, init, base, open, onToggle }: { row: ChainRow; init: I
           <Link className="chip chip-bmad" to={fileHref(base, capability.path)} title="Apri la SPEC">
             {capability.id}
           </Link>
-        ) : (
+        ) : hasCaps ? (
           <Badge tone="warning" title={`Nessuna ${missingCap} nella SPEC`}>capability non trovata</Badge>
-        )}
+        ) : null}
         <span className="chain-title muted small">{requirementTitle(req.text)}</span>
         <span className="grow" />
         {covered ? <Badge tone={PROGRESS_TONE[row.progress]}>{PROGRESS_LABEL[row.progress]}</Badge> : <Badge tone="warning"><span aria-hidden="true">! </span>non coperto</Badge>}
@@ -186,9 +192,9 @@ function ChainCard({ row, init, base, open, onToggle }: { row: ChainRow; init: I
                 <Markdown text={capability.success} path={capability.path} />
               </details>
             </div>
-          ) : (
+          ) : hasCaps ? (
             <p className="muted small">Nessuna {missingCap} nella SPEC dell'initiative: la corrispondenza è per numero.</p>
-          )}
+          ) : null}
         </div>
 
         <div className="chain-side">

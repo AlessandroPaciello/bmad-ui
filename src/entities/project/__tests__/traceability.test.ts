@@ -122,7 +122,7 @@ describe('catena', () => {
     const p = fixture()
     const init = p.initiatives[0]
     const { capabilities } = initiativeCapabilities(init, p)
-    const rows = buildChain(init, p, capabilities)
+    const rows = buildChain(init, capabilities)
     expect(rows.map((r) => r.req.id)).toEqual(['R1', 'R2', 'R3'])
 
     const r1 = rows[0]
@@ -135,7 +135,7 @@ describe('catena', () => {
   it('review non è fatto; senza story il requisito è non pianificato', () => {
     const p = fixture()
     const init = p.initiatives[0]
-    const rows = buildChain(init, p, initiativeCapabilities(init, p).capabilities)
+    const rows = buildChain(init, initiativeCapabilities(init, p).capabilities)
     expect(rows[1]).toMatchObject({ done: 0, total: 1, progress: 'planned' })
     expect(rows[2]).toMatchObject({ done: 0, total: 0, progress: 'none' })
     expect(rows[2].capability).toBeUndefined()
@@ -148,8 +148,26 @@ describe('catena', () => {
     const p = fixture()
     const init = p.initiatives[0]
     const caps = [...initiativeCapabilities(init, p).capabilities, { id: 'CAP-8', title: 'Orfana', intent: '', success: '', path: SPEC, order: 9 }]
-    const rows = buildChain(init, p, caps)
+    const rows = buildChain(init, caps)
     expect(unmatchedCapabilities(rows, caps).map((c) => c.id)).toEqual(['CAP-8'])
+  })
+})
+
+describe('initiative distinte', () => {
+  it('stessi id di requisito in due initiative: la catena prende solo le story della propria', () => {
+    const story = (id: number, covers: string) => `---\nid: ${id}\ntype: story\ntitle: S${id}\nstatus: done\ncovers: [${covers}]\n---\n`
+    const p = build({
+      '_bmad-output/initiative-a/initiative-a.md': '---\ntype: initiative\ntitle: A\n---\n\n## Requirements\n\n- R1: requisito di A\n',
+      '_bmad-output/initiative-a/tickets/epic-a1/epic-a1.md': '---\ntype: epic\ntitle: A1\ncovers: [R1]\n---\n\n## Requirements\n\n- R1 (parent R1): epic di A\n',
+      '_bmad-output/initiative-a/tickets/epic-a1/tickets/s1.md': story(1, 'R1'),
+      '_bmad-output/initiative-b/initiative-b.md': '---\ntype: initiative\ntitle: B\n---\n\n## Requirements\n\n- R1: requisito di B\n',
+      '_bmad-output/initiative-b/tickets/epic-b1/epic-b1.md': '---\ntype: epic\ntitle: B1\ncovers: [R1]\n---\n\n## Requirements\n\n- R1 (parent R1): epic di B\n',
+      '_bmad-output/initiative-b/tickets/epic-b1/tickets/s1.md': story(1, 'R1'),
+    })
+    const [a, b] = p.initiatives
+    expect(buildChain(a, [])[0].tickets.map((t) => t.key)).toEqual(['epic-a1#1'])
+    expect(buildChain(b, [])[0].tickets.map((t) => t.key)).toEqual(['epic-b1#1'])
+    expect(buildChain(a, [])[0].epicReqs.map((x) => x.epic.slug)).toEqual(['epic-a1'])
   })
 })
 
@@ -165,7 +183,7 @@ describe('gruppi e filtri della catena', () => {
     [`${EA}/tickets/s4.md`]: story(4, 'done', 'R5'),
   })
   const init = p.initiatives[0]
-  const rows = buildChain(init, p, [])
+  const rows = buildChain(init, [])
   const group = (id: string) => rowGroup(rows.find((r) => r.req.id === id)!)
 
   it('ogni requisito cade in un gruppo solo', () => {
@@ -184,7 +202,7 @@ describe('gruppi e filtri della catena', () => {
         [`${EA}/epic-a.md`]: `---\ntype: epic\ntitle: A\nparent: initiative-x\n---\n`,
         [`${EA}/tickets/s1.md`]: story(1, status, 'R1'),
       })
-      expect(rowGroup(buildChain(q.initiatives[0], q, [])[0])).toBe('active')
+      expect(rowGroup(buildChain(q.initiatives[0], [])[0])).toBe('active')
     }
   })
 

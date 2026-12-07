@@ -204,11 +204,14 @@ export function makeDoc(path: string, text: string): Doc {
   }
 }
 
-/** `1. **R1 (FR1):** testo`  oppure  `### R4 (parent R4): Titolo` */
+/**
+ * `1. **R1 (FR1):** testo`, `- R1 (spike (b)1): testo` (elenco semplice, parentesi annidate)
+ * oppure `### R4 (parent R4): Titolo`.
+ */
 export function parseRequirements(body: string): Requirement[] {
   const sec = section(body, 'Requirements') ?? ''
   const out: Requirement[] = []
-  const re = /^(?:\s*(?:\d+\.|[-*])\s*\*\*|#{2,4}\s*)(R\d+)\s*(?:\(([^)]*)\))?\s*:?\s*(?:\*\*)?\s*:?\s*(.*)$/
+  const re = /^(?:\s*(?:\d+\.|[-*])\s*(?:\*\*)?|#{2,4}\s*)(R\d+)(?=[\s(:*]|$)\s*(?:\(((?:[^()]|\([^()]*\))*)\))?\s*:?\s*(?:\*\*)?\s*:?\s*(.*)$/
   for (const line of sec.split(/\r?\n/)) {
     const m = re.exec(line)
     if (m) {

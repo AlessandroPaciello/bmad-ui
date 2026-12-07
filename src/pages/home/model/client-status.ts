@@ -40,7 +40,7 @@ export function requestState(row: ChainRow): RequestState {
 /** Le richieste di tutte le initiative, nell'ordine dei requisiti. */
 export function requests(project: Project): Request[] {
   return project.initiatives.flatMap((init) =>
-    buildChain(init, project, []).map((row) => ({
+    buildChain(init, []).map((row) => ({
       id: row.req.id,
       refs: row.req.refs.filter((r) => r !== row.req.id),
       title: requirementTitle(row.req.text, 120),

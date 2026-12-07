@@ -127,6 +127,16 @@ describe('Requisiti · stati vuoti', () => {
     expect(html).toContain('/o/r/main/files')
   })
 
+  it('fonti senza capability: un avviso solo, nessun "capability non trovata" sulle righe', () => {
+    const html = render('', build({
+      ...files,
+      [`${O}/note.md`]: '# Report dello spike\n\nNessuna capability qui.\n',
+      [`${O}/initiative-x.md`]: files[`${O}/initiative-x.md`].replace('title: X\n', `title: X\nsources: [${O}/note.md]\n`),
+    }))
+    expect(html).not.toContain('capability non trovata')
+    expect(html).toContain('Le fonti dell&#x27;initiative non hanno capability')
+  })
+
   it('initiative senza requisiti numerati: lo spiega e le matrici restano', () => {
     const html = render('', build({ [`${O}/initiative-x.md`]: `---\ntype: initiative\ntitle: X\n---\n` }))
     expect(html).toContain("non ha requisiti numerati")
