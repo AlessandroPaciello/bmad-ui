@@ -4,6 +4,7 @@ import { useReady } from '@/entities/project'
 import type { Doc } from '@/entities/project'
 import { Markdown, RepoImage, resolvePath } from '@/entities/project'
 import { dirname } from '@/entities/project'
+import { EmptyState } from '@/shared/ui'
 import { KindBadge } from '@/entities/project'
 import { fileHref, useBase } from '@/shared/lib/router'
 
@@ -12,6 +13,7 @@ const IMG = /\.(png|jpe?g|gif|webp|svg)$/i
 /** Mostra qualsiasi file del repo: markdown (con frontmatter), immagini, HTML in sandbox, testo. */
 export function FileViewer({ path }: { path: string }) {
   const { project, source, repo } = useReady()
+  const base = useBase()
   const doc = project.docs.get(path)
   const entry = project.files.find((f) => f.path === path)
   const [text, setText] = useState<string>()
@@ -39,7 +41,13 @@ export function FileViewer({ path }: { path: string }) {
     </a>
   )
 
-  if (!entry) return <p className="muted">File non trovato: <code>{path}</code></p>
+  if (!entry) {
+    return (
+      <EmptyState title="File non trovato" exits={[{ label: 'Torna ai file', to: `${base}/files`, primary: true }, { label: 'Apri il percorso di lettura', to: `${base}/reading` }]}>
+        Non c'è <code>{path}</code> in questo branch: può essere stato spostato o rinominato.
+      </EmptyState>
+    )
+  }
   if (doc) return <DocView doc={doc} actions={gh} />
 
   const name = path.split('/').pop()!

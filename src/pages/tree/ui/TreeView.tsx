@@ -4,7 +4,7 @@ import { useReady } from '@/entities/project'
 import { epicProgress, type Initiative } from '@/entities/project'
 import { EpicTabs } from '@/entities/project'
 import { DocLink, StatusBadge, TicketLine } from '@/entities/project'
-import { Empty, PageHeader, Progress } from '@/shared/ui'
+import { EmptyState, PageHeader, Progress } from '@/shared/ui'
 import { fileHref, useBase } from '@/shared/lib/router'
 
 export function TreeView() {
@@ -15,7 +15,16 @@ export function TreeView() {
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }))
   const all = (v: boolean) => setOpen(Object.fromEntries(project.initiatives.flatMap((i) => i.epics.map((e) => [e.slug, v]))))
 
-  if (!project.initiatives.length) return <><EpicTabs /><Empty>Nessuna initiative trovata.</Empty></>
+  if (!project.initiatives.length) {
+    return (
+      <>
+        <EpicTabs />
+        <EmptyState title="Nessuna initiative trovata" exits={[{ label: 'Apri il percorso di lettura', to: `${base}/reading`, primary: true }, { label: 'Sfoglia i file', to: `${base}/files` }]}>
+          Senza una initiative non ci sono epic da mostrare: il viewer cerca file markdown con <code>type: initiative</code> in <code>{project.outputFolder}</code>.
+        </EmptyState>
+      </>
+    )
+  }
 
   return (
     <>

@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useReady } from '@/entities/project'
 import { epicProgress, type Ticket } from '@/entities/project'
 import { allTickets, layoutGraph, NODE_H, NODE_W } from '../model/graph'
-import { Empty, PageHeader, Progress } from '@/shared/ui'
+import { EmptyState, PageHeader, Progress } from '@/shared/ui'
 import { StatusBadge, TicketLine, ticketHref } from '@/entities/project'
 import { useBase } from '@/shared/lib/router'
 
@@ -30,7 +30,13 @@ export function Graph() {
   const epicOf = (t: Ticket) => epics.find((e) => e.slug === t.epicSlug)
   const epicNo = (t: Ticket) => epicOf(t)?.id ?? epics.findIndex((e) => e.slug === t.epicSlug) + 1
 
-  if (!epics.length) return <Empty>Nessun epic trovato.</Empty>
+  if (!epics.length) {
+    return (
+      <EmptyState title="Nessun epic trovato" exits={[{ label: 'Apri il percorso di lettura', to: `${base}/reading`, primary: true }, { label: 'Sfoglia i file', to: `${base}/files` }]}>
+        Il grafo mostra le dipendenze tra le story di un epic: senza epic non c'è niente da disegnare.
+      </EmptyState>
+    )
+  }
   const pos = new Map(layout.nodes.map((n) => [n.t.key, n]))
   // Senza mouse sopra, le dipendenze evidenziate sono quelle della story da cui si arriva
   const focus = hover ?? current

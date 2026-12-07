@@ -80,8 +80,8 @@ npm run lint:fsd                  # regole di Feature-Sliced Design
 | Layer | Contenuto |
 |---|---|
 | `app/` | avvio, router, layout con il menu, stili globali |
-| `pages/` | una cartella per pagina (`ui/`, e `model/` per la logica usata solo lì) |
-| `widgets/` | blocchi usati da più pagine: `search`, `doc-viewer` |
+| `pages/` | una cartella per pagina (`ui/`, e `model/` per la logica usata solo lì), più `not-found` |
+| `widgets/` | blocchi grandi riusati: `search`, `doc-viewer`, `loading-screen` |
 | `features/` | azioni dell'utente: `unlock-vault` (sblocco del token cifrato) |
 | `entities/project/` | il dominio BMAD: modello, parser di ticket/spec/issue, analisi (stato, blocchi, tracciabilità, milestone), store React e componenti di dominio |
 | `shared/` | senza dominio: client GitHub e cache (`api`), menu (`config`), utility e parser generici (`lib`), componenti di base (`ui`) |

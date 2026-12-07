@@ -61,6 +61,8 @@ button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; border: 1px solid var(--border); background: var(--panel); border-radius: 8px; padding: .4rem .8rem; }
 button.primary, .button { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); padding: .5rem 1rem; border-radius: 8px; font-weight: 600; display: inline-block; }
 button.ghost { background: transparent; }
+a.button.ghost { background: transparent; color: var(--fg); border: 1px solid var(--border); }
+a.button { text-decoration: none; }
 button.link { border: 0; background: none; padding: 0; color: var(--accent); }
 input, select { border: 1px solid var(--border); background: var(--panel); border-radius: 8px; padding: .45rem .65rem; max-width: 100%; }
 .small-input { padding: .3rem .6rem; font-size: .9rem; }
@@ -381,7 +383,9 @@ th { font-weight: 600; background: var(--panel-2); position: sticky; top: 0; }
 .loading .progress { width: 100%; }
 .spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.error-card { max-width: 520px; }
+.error-card { max-width: 560px; display: grid; gap: .75rem; }
+.error-details summary { cursor: pointer; font-size: .9rem; color: var(--muted); }
+.error-details pre { margin: .5rem 0 0; white-space: pre-wrap; }
 
 /* Issue GitHub */
 .issue-chip { font-family: var(--mono); font-size: .72rem; padding: 0 .45rem; border-radius: 999px; border: 1px solid var(--border); background: var(--panel-2); color: var(--fg); white-space: nowrap; }
