@@ -1,10 +1,10 @@
 # Architettura: come bmad-ui legge un progetto BMAD
 
-Mappa di come è organizzato un progetto BMAD, di quale modulo di `src/lib` interpreta ogni parte e di quale vista la mostra. Descrive il formato letto oggi (page-builder); le differenze di BMAD 7 sono in fondo.
+Mappa di come è organizzato un progetto BMAD, di quale modulo di dominio (`src/entities/project/model`, con `src/shared` per GitHub e i parser generici) interpreta ogni parte e di quale vista la mostra. Descrive il formato letto oggi (page-builder); le differenze di BMAD 7 sono in fondo.
 
 ## 1. Vista d'insieme
 
-Tre livelli: file del repo BMAD → modulo di `src/lib` che li interpreta → vista che li mostra.
+Tre livelli: file del repo BMAD → modulo di dominio che li interpreta → pagina (`src/pages`) che li mostra. La struttura di `src/` segue [Feature-Sliced Design](https://feature-sliced.design): vedi il README.
 
 ```mermaid
 flowchart LR
@@ -17,20 +17,20 @@ flowchart LR
     GHI[("GitHub Issues")]
   end
 
-  subgraph LIB["src/lib (parser, senza React)"]
+  subgraph LIB["src/shared + src/entities/project/model (senza React)"]
     GH["github.ts + cache.ts<br/>albero file, testi, cache per SHA"]
     FM["frontmatter.ts · toml.ts"]
-    MODEL["model.ts<br/>buildProject()"]
+    MODEL["project.ts<br/>buildProject()"]
     TIX["tickets.ts<br/>merge toml+story+plan, after"]
     ST["status.ts"]
     BLK["blocking.ts"]
     TR["traceability.ts"]
     SP["specs.ts"]
-    GR["graph.ts"]
+    GR["graph.ts (pages/graph)"]
     ISS["issues.ts"]
   end
 
-  subgraph UI["src/views"]
+  subgraph UI["src/pages"]
     OV[Overview]
     TREE[TreeView]
     BOARD[Board]
@@ -181,7 +181,7 @@ classDiagram
 sequenceDiagram
   actor U as Utente
   participant C as Connect / Unlock
-  participant S as state.tsx (ProjectProvider)
+  participant S as store.tsx (ProjectProvider)
   participant G as GitHubSource
   participant DB as IndexedDB (cache)
   participant M as buildProject
