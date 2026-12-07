@@ -70,9 +70,23 @@ Il server MCP `chrome-devtools`, usato da `browser-testing-with-devtools`, è co
 npm test                          # test del parser con fixture
 BMAD_REPO=/path/al/repo npm test  # smoke test su un checkout locale reale
 npm run build                     # typecheck + build in dist/
+npm run lint:fsd                  # regole di Feature-Sliced Design
 ```
 
-Struttura: `src/lib` (parser e client GitHub, senza React), `src/views` (una vista per pagina), `src/components`.
+### Struttura del codice
+
+`src/` segue [Feature-Sliced Design](https://feature-sliced.design/docs/get-started/overview). Ogni layer importa solo dai layer sotto di sé, e da fuori una slice si importa solo dal suo `index.ts` (alias `@/`, per esempio `@/entities/project`).
+
+| Layer | Contenuto |
+|---|---|
+| `app/` | avvio, router, layout con il menu, stili globali |
+| `pages/` | una cartella per pagina (`ui/`, e `model/` per la logica usata solo lì), più `not-found` |
+| `widgets/` | blocchi grandi riusati: `search`, `doc-viewer`, `loading-screen` |
+| `features/` | azioni dell'utente: `unlock-vault` (sblocco del token cifrato) |
+| `entities/project/` | il dominio BMAD: modello, parser di ticket/spec/issue, analisi (stato, blocchi, tracciabilità, milestone), store React e componenti di dominio |
+| `shared/` | senza dominio: client GitHub e cache (`api`), menu (`config`), utility e parser generici (`lib`), componenti di base (`ui`) |
+
+Le regole si controllano con `npm run lint:fsd` ([Steiger](https://github.com/feature-sliced/steiger)), anche in CI. I test stanno in `__tests__/` accanto alla slice che verificano e possono importarne gli interni.
 
 ## Deploy
 
