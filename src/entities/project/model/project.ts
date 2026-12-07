@@ -4,7 +4,7 @@ import { normalizeStatus, type StatusGroup } from './status'
 import { basename, dirname } from '@/shared/lib/paths'
 import { asTables, readToml } from '@/shared/lib/toml'
 import type { FileEntry } from '@/shared/api'
-import { afterList, buildTickets, parentCovers, resolveDeps, type Dep, type Ticket } from './tickets'
+import { afterList, buildTickets, parentCovers, resolveDeps, type AfterRef, type Dep, type Ticket } from './tickets'
 
 export { basename, dirname } from '@/shared/lib/paths'
 export { listItems, type Conflict, type Dep, type Ticket } from './tickets'
@@ -55,7 +55,7 @@ export interface Epic {
   doc?: Doc
   retrospective?: Doc
   /** `after` dell'epic: grezzo e risolto */
-  after: (number | string)[]
+  after: AfterRef[]
   gatedBy: Dep[]
   tickets: Ticket[]
   folder: string
@@ -204,11 +204,14 @@ export function makeDoc(path: string, text: string): Doc {
   }
 }
 
-/** `1. **R1 (FR1):** testo`  oppure  `### R4 (parent R4): Titolo` */
+/**
+ * `1. **R1 (FR1):** testo`, `- R1 (spike (b)1): testo` (elenco semplice, parentesi annidate)
+ * oppure `### R4 (parent R4): Titolo`.
+ */
 export function parseRequirements(body: string): Requirement[] {
   const sec = section(body, 'Requirements') ?? ''
   const out: Requirement[] = []
-  const re = /^(?:\s*(?:\d+\.|[-*])\s*\*\*|#{2,4}\s*)(R\d+)\s*(?:\(([^)]*)\))?\s*:?\s*(?:\*\*)?\s*:?\s*(.*)$/
+  const re = /^(?:\s*(?:\d+\.|[-*])\s*(?:\*\*)?|#{2,4}\s*)(R\d+)(?=[\s(:*]|$)\s*(?:\(((?:[^()]|\([^()]*\))*)\))?\s*:?\s*(?:\*\*)?\s*:?\s*(.*)$/
   for (const line of sec.split(/\r?\n/)) {
     const m = re.exec(line)
     if (m) {

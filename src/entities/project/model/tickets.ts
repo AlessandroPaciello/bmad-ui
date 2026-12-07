@@ -8,8 +8,11 @@ import type { Doc, Epic, Requirement } from './project'
 /** Dipendenza risolta da un riferimento `after`. */
 export type Dep =
   | { ref: number | string; kind: 'ticket'; key: string }
-  | { ref: number | string; kind: 'epic'; slug: string }
+  | { ref: number | string; kind: 'epic'; slug: string; needs?: string }
   | { ref: number | string; kind: 'unresolved' }
+
+/** Riferimento `after` grezzo: numero, stringa, o tabella `{ epic = N, needs = "…" }` (BMAD 7, gate tra epic). */
+export type AfterRef = number | string | { epic: number | string; needs?: string }
 
 export interface Ticket {
   key: string
@@ -23,7 +26,7 @@ export interface Ticket {
   /** `covers` risolti sul requisito dell'epic e poi sui suoi riferimenti padre (es. R1 dell'epic → R12 dell'initiative) */
   coversParent: string[]
   /** Riferimenti grezzi: numero = id locale, stringa = id, nome file, `epic.entry`, `epic-<slug>` o tracker id */
-  after: (number | string)[]
+  after: AfterRef[]
   /** `after` risolti a livello di initiative */
   deps: Dep[]
   hitl: boolean
@@ -68,7 +71,7 @@ export interface Conflict {
 }
 
 /** `after` grezzi di toml e story, quando ci sono entrambi: si confrontano dopo la risoluzione. */
-const afterPairs = new WeakMap<Ticket, { toml: (number | string)[]; file: (number | string)[] }>()
+const afterPairs = new WeakMap<Ticket, { toml: AfterRef[]; file: AfterRef[] }>()
 
 /** Voci di una lista markdown (`- ` o `1. `), con le righe di continuazione indentate unite alla voce. */
 export function listItems(text: string): string[] {
@@ -255,7 +258,19 @@ export function resolveDeps(epics: Epic[], warn: (s: string) => void) {
 
   // Il confronto toml ↔ story risolve di nuovo gli stessi riferimenti: un avviso per riferimento basta.
   const reported = new Set<string>()
-  const resolve = (ref: number | string, mates: Ticket[] | undefined, where: string): Dep => {
+  const resolve = (raw: AfterRef, mates: Ticket[] | undefined, where: string): Dep => {
+    if (typeof raw === 'object') {
+      // Gate in tabella: l'epic con quell'id nella stessa initiative
+      const ep = epics.find((e) => e.id !== undefined && String(e.id) === String(raw.epic))
+      const needs = raw.needs?.trim() || undefined
+      if (ep) return { ref: ep.slug, kind: 'epic', slug: ep.slug, ...(needs ? { needs } : {}) }
+      const ref = `epic ${raw.epic}`
+      const msg = `Dipendenza non risolta: ${where} → after ${ref}`
+      if (!reported.has(msg)) warn(msg)
+      reported.add(msg)
+      return { ref, kind: 'unresolved' }
+    }
+    const ref = raw
     const text = String(ref)
     if (mates) {
       if (typeof ref === 'number') {
@@ -288,7 +303,7 @@ export function resolveDeps(epics: Epic[], warn: (s: string) => void) {
       const pair = afterPairs.get(t)
       if (pair) {
         const label = (d: Dep) => (d.kind === 'ticket' ? d.key : d.kind === 'epic' ? d.slug : String(d.ref))
-        const norm = (refs: (number | string)[]) => [...new Set(refs.map((r) => label(resolve(r, e.tickets, where))))].sort().join(', ') || '—'
+        const norm = (refs: AfterRef[]) => [...new Set(refs.map((r) => label(resolve(r, e.tickets, where))))].sort().join(', ') || '—'
         const x = norm(pair.toml), y = norm(pair.file)
         if (x !== y) t.conflicts.push({ field: 'after', toml: x, file: y })
       }
@@ -297,7 +312,17 @@ export function resolveDeps(epics: Epic[], warn: (s: string) => void) {
   }
 }
 
-export function afterList(v: unknown): (number | string)[] {
+export function afterList(v: unknown): AfterRef[] {
   if (!Array.isArray(v)) return []
-  return v.filter((x) => typeof x === 'number' || typeof x === 'string') as (number | string)[]
+  const out: AfterRef[] = []
+  for (const x of v) {
+    if (typeof x === 'number' || typeof x === 'string') out.push(x)
+    else if (x && typeof x === 'object' && !Array.isArray(x)) {
+      const t = x as Record<string, unknown>
+      if (typeof t.epic === 'number' || typeof t.epic === 'string') {
+        out.push(typeof t.needs === 'string' ? { epic: t.epic, needs: t.needs } : { epic: t.epic })
+      }
+    }
+  }
+  return out
 }

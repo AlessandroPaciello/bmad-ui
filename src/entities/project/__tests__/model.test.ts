@@ -73,6 +73,15 @@ describe('helpers', () => {
       { id: 'R4', refs: [], text: 'altro', scenarios: [] },
     ])
   })
+  it('requisiti in elenco semplice, senza grassetto, con parentesi annidate nei riferimenti', () => {
+    const body = '## Requirements\n\nGli id citati sono quelli dello spike.\n\n- R1 (spike (b)1): primo testo\n- R3 (spike (b)3, P1, P2): terzo\n- R11: senza riferimenti\n* R12 (parent R4): asterisco'
+    expect(parseRequirements(body)).toEqual([
+      { id: 'R1', refs: [], text: 'primo testo', scenarios: [] },
+      { id: 'R3', refs: ['P1', 'P2'], text: 'terzo', scenarios: [] },
+      { id: 'R11', refs: [], text: 'senza riferimenti', scenarios: [] },
+      { id: 'R12', refs: ['R4'], text: 'asterisco', scenarios: [] },
+    ])
+  })
   it('csv con virgolette', () => {
     expect(parseCsv('a,b\n"x, y","q""z"\n')).toEqual([{ a: 'x, y', b: 'q"z' }])
   })

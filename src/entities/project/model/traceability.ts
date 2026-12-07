@@ -170,7 +170,7 @@ function progressOf(done: number, total: number): ChainProgress {
  * Catena per ogni requisito dell'initiative: capability corrispondente, requisiti
  * degli epic che lo ereditano, story che lo coprono (anche via l'epic) e avanzamento.
  */
-export function buildChain(init: Initiative, project: Project, capabilities: Capability[]): ChainRow[] {
+export function buildChain(init: Initiative, capabilities: Capability[]): ChainRow[] {
   const epicIndex = new Map(init.epics.map((e, i) => [e.slug, i]))
   return init.requirements.map((req) => {
     const epicReqs: ChainEpicReq[] = init.epics.flatMap((epic) =>
@@ -183,7 +183,8 @@ export function buildChain(init: Initiative, project: Project, capabilities: Cap
       }),
     )
     const linked = new Set(epicReqs.map((x) => `${x.epic.slug}\u0000${baseId(x.req.id)}`))
-    const tickets = [...project.tickets.values()].filter(
+    // Solo le story dell'initiative: un'altra initiative può usare gli stessi id (R1, R2…).
+    const tickets = init.epics.flatMap((e) => e.tickets).filter(
       (t) => coversRequirement(t, req) || t.covers.some((c) => linked.has(`${t.epicSlug}\u0000${baseId(c)}`)),
     )
     tickets.sort(
