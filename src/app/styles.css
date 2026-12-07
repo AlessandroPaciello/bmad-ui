@@ -220,10 +220,13 @@ th { font-weight: 600; background: var(--panel-2); position: sticky; top: 0; }
 .totals td { font-weight: 600; }
 
 /* Graph */
-.epic-strip { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: 1rem; }
-.epic-chip { display: grid; gap: .3rem; width: 190px; text-align: left; border-left-width: 4px; }
+.epic-strip { display: grid; gap: .75rem; margin-bottom: 1rem; }
+.epic-group { display: grid; gap: .35rem; }
+.epic-group-title { margin: 0; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.epic-row { display: flex; flex-wrap: wrap; gap: .4rem; }
+.epic-chip { display: grid; gap: .3rem; align-content: start; width: 190px; text-align: left; border-left-width: 4px; }
 .epic-chip.sel { background: var(--accent-soft); border-color: var(--accent); }
-.arrow { color: var(--muted); }
+.epic-gates { font-size: .75rem; color: var(--muted); }
 .st-border-done { border-left: 4px solid var(--done) !important; }
 .st-border-in-progress { border-left: 4px solid var(--progress) !important; }
 .st-border-review { border-left: 4px solid var(--review) !important; }

@@ -4,7 +4,7 @@ import { normalizeStatus, type StatusGroup } from './status'
 import { basename, dirname } from '@/shared/lib/paths'
 import { asTables, readToml } from '@/shared/lib/toml'
 import type { FileEntry } from '@/shared/api'
-import { afterList, buildTickets, parentCovers, resolveDeps, type Dep, type Ticket } from './tickets'
+import { afterList, buildTickets, parentCovers, resolveDeps, type AfterRef, type Dep, type Ticket } from './tickets'
 
 export { basename, dirname } from '@/shared/lib/paths'
 export { listItems, type Conflict, type Dep, type Ticket } from './tickets'
@@ -55,7 +55,7 @@ export interface Epic {
   doc?: Doc
   retrospective?: Doc
   /** `after` dell'epic: grezzo e risolto */
-  after: (number | string)[]
+  after: AfterRef[]
   gatedBy: Dep[]
   tickets: Ticket[]
   folder: string

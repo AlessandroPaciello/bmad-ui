@@ -1,13 +1,32 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useReady } from '@/entities/project'
-import { epicProgress, type Ticket } from '@/entities/project'
+import { epicProgress, type Dep, type Epic, type Ticket } from '@/entities/project'
 import { allTickets, layoutGraph, NODE_H, NODE_W } from '../model/graph'
 import { EmptyState, PageHeader, Progress } from '@/shared/ui'
 import { StatusBadge, TicketLine, ticketHref } from '@/entities/project'
 import { useBase } from '@/shared/lib/router'
 
 const ALL = '__all'
+
+/** Numero dell'epic dentro la sua initiative: l'id del toml, altrimenti la posizione. */
+function numberOf(e: Epic, siblings: Epic[]): number {
+  return e.id ?? siblings.indexOf(e) + 1
+}
+
+/** Come si chiama un gate dell'epic: `E1` per un epic, `E1.3` per un ticket, il riferimento grezzo se irrisolto. */
+function gateLabel(d: Dep, siblings: Epic[]): string {
+  if (d.kind === 'epic') {
+    const e = siblings.find((x) => x.slug === d.slug)
+    return e ? `E${numberOf(e, siblings)}` : d.slug
+  }
+  if (d.kind === 'ticket') {
+    const e = siblings.find((x) => x.tickets.some((t) => t.key === d.key))
+    const t = e?.tickets.find((x) => x.key === d.key)
+    return e && t ? `E${numberOf(e, siblings)}.${t.id}` : d.key
+  }
+  return String(d.ref)
+}
 
 export function Graph() {
   const { project } = useReady()
@@ -27,8 +46,13 @@ export function Graph() {
   useEffect(() => {
     document.querySelector('.gnode-current')?.scrollIntoView({ block: 'center', inline: 'center' })
   }, [current, slug])
-  const epicOf = (t: Ticket) => epics.find((e) => e.slug === t.epicSlug)
-  const epicNo = (t: Ticket) => epicOf(t)?.id ?? epics.findIndex((e) => e.slug === t.epicSlug) + 1
+  const groups = project.initiatives.filter((i) => i.epics.length)
+  const multi = groups.length > 1
+  const epicNo = (t: Ticket) => {
+    const g = groups.find((i) => i.epics.some((e) => e.slug === t.epicSlug))
+    const e = g?.epics.find((x) => x.slug === t.epicSlug)
+    return e && g ? numberOf(e, g.epics) : '?'
+  }
 
   if (!epics.length) {
     return (
@@ -48,27 +72,40 @@ export function Graph() {
       <PageHeader title="Dipendenze" subtitle={allMode ? `Grafo unico · ${tickets.length} ticket` : 'Ordine di build degli epic e grafo `after` delle story'}>
         <select value={slug} onChange={(e) => setSlug(e.target.value)} aria-label="Epic">
           <option value={ALL}>Tutti gli epic (grafo unico)</option>
-          {epics.map((e) => (
-            <option key={e.slug} value={e.slug}>
-              {e.title} {e.tickets.some((t) => t.after.length) ? '' : '(senza dipendenze)'}
-            </option>
-          ))}
+          {groups.map((g) => {
+            const options = g.epics.map((e) => (
+              <option key={e.slug} value={e.slug}>
+                {e.title} {e.tickets.some((t) => t.after.length) ? '' : '(senza dipendenze)'}
+              </option>
+            ))
+            return multi ? <optgroup key={g.slug} label={g.title}>{options}</optgroup> : options
+          })}
         </select>
       </PageHeader>
 
+      {/* Una riga per initiative, nell'ordine di build; le dipendenze vere sono i gate `after` dell'epic, non l'ordine. */}
       <div className="epic-strip">
-        {epics.map((e, i) => {
-          const p = epicProgress(e)
-          return (
-            <div key={e.slug} className="row nowrap">
-              {i > 0 && <span className="arrow">→</span>}
-              <button className={`epic-chip st-border-${e.status} ${e.slug === slug ? 'sel' : ''}`} onClick={() => setSlug(e.slug)} title={e.title}>
-                <span className="ellipsis">E{e.id ?? i + 1} · {e.title}</span>
-                <Progress value={p.done} total={p.total} label={false} />
-              </button>
+        {groups.map((g) => (
+          <section key={g.slug} className="epic-group" aria-label={g.title}>
+            {multi && <h2 className="epic-group-title">{g.title}</h2>}
+            <div className="epic-row">
+              {g.epics.map((e) => {
+                const p = epicProgress(e)
+                const gates = e.gatedBy.map((d) => gateLabel(d, g.epics))
+                const tip = [e.title, ...e.gatedBy.map((d, i) => `aspetta ${gates[i]}${d.kind === 'epic' && d.needs ? `: ${d.needs}` : ''}`)].join('\n')
+                return (
+                  <button key={e.slug} className={`epic-chip st-border-${e.status} ${e.slug === slug ? 'sel' : ''}`} onClick={() => setSlug(e.slug)} title={tip}>
+                    <span className="ellipsis">E{numberOf(e, g.epics)} · {e.title}</span>
+                    <Progress value={p.done} total={p.total} label={false} />
+                    {gates.length > 0
+                      ? <span className="epic-gates">aspetta {gates.join(', ')}</span>
+                      : <span className="sr-only">non aspetta altri epic</span>}
+                  </button>
+                )
+              })}
             </div>
-          )
-        })}
+          </section>
+        ))}
       </div>
 
       {layout.nodes.length > 0 ? (

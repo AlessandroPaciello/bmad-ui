@@ -86,6 +86,25 @@ describe('P2 — dipendenze', () => {
     expect(p.initiatives[0].epics[2].gatedBy.map(({ ref, ...d }) => d)).toEqual([{ kind: 'ticket', key: 'epic-a#2' }])
   })
 
+  it('after degli epic in tabella: { epic = N, needs = "…" }', () => {
+    const q = build({
+      [`${O}/initiative-x.md`]: '---\ntype: initiative\ntitle: X\n---\n',
+      [`${O}/tickets/tickets.toml`]: [
+        '[[epic]]\nid = 1\nslug = "epic-a"\ntitle = "A"',
+        '[[epic]]\nid = 2\nslug = "epic-b"\ntitle = "B"\nafter = [{ epic = 1, needs = "il progetto isolato" }]',
+        '[[epic]]\nid = 3\nslug = "epic-c"\ntitle = "C"\nafter = [{ epic = 1, needs = "uno" }, { epic = 2 }, { epic = 9 }]',
+      ].join('\n\n'),
+    })
+    const [, eb, ec] = q.initiatives[0].epics
+    expect(eb.gatedBy.map(({ ref, ...d }) => d)).toEqual([{ kind: 'epic', slug: 'epic-a', needs: 'il progetto isolato' }])
+    expect(ec.gatedBy.map(({ ref, ...d }) => d)).toEqual([
+      { kind: 'epic', slug: 'epic-a', needs: 'uno' },
+      { kind: 'epic', slug: 'epic-b' },
+      { kind: 'unresolved' },
+    ])
+    expect(q.warnings.some((w) => w.includes('epic 9'))).toBe(true)
+  })
+
   it('indice dei ticket per chiave', () => {
     expect(p.tickets.get('epic-a#1')?.title).toBe('Uno')
   })
